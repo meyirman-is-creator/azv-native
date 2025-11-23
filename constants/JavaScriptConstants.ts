@@ -136,16 +136,21 @@ export const JavaScriptConstants = {
   setupFlutterChannels: `
     // Setup global channels for React Native communication
     window.flutter_channels = {
-      capturePhoto: function(cameraType) {
+      capturePhoto: function(cameraType, isDocument) {
         window.ReactNativeWebView.postMessage(JSON.stringify({
           action: 'capturePhoto',
-          data: cameraType || 'back'
+          data: JSON.stringify({
+            cameraType: cameraType || 'back',
+            isDocument: isDocument || false
+          })
         }));
       },
-      pickSinglePhoto: function() {
+      pickSinglePhoto: function(isDocument) {
         window.ReactNativeWebView.postMessage(JSON.stringify({
           action: 'pickSinglePhoto',
-          data: 'pick'
+          data: JSON.stringify({
+            isDocument: isDocument || false
+          })
         }));
       },
       pickMultiplePhotos: function(maxImages) {
@@ -154,13 +159,15 @@ export const JavaScriptConstants = {
           data: { maxImages: maxImages || 10 }
         }));
       },
-      captureMultiplePhotos: function(minPhotos, maxPhotos, cameraType) {
+      captureMultiplePhotos: function(minPhotos, maxPhotos, cameraType, stencil, photoTitle) {
         window.ReactNativeWebView.postMessage(JSON.stringify({
           action: 'captureMultiplePhotos',
           data: {
             minPhotos: minPhotos || 1,
             maxPhotos: maxPhotos || 10,
-            cameraType: cameraType || 'back'
+            cameraType: cameraType || 'back',
+            stencil: stencil || null,
+            photoTitle: photoTitle || null
           }
         }));
       },
@@ -182,6 +189,12 @@ export const JavaScriptConstants = {
         window.ReactNativeWebView.postMessage(JSON.stringify({
           action: 'accessToken',
           data: token
+        }));
+      },
+      openPrivacyPolicy: function() {
+        window.ReactNativeWebView.postMessage(JSON.stringify({
+          action: 'openPrivacyPolicy',
+          data: 'privacy_policy'
         }));
       }
     };

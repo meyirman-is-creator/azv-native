@@ -15,6 +15,8 @@ import { CameraView, useCameraPermissions } from "expo-camera";
 import { Ionicons, MaterialIcons } from "@expo/vector-icons";
 import { StatusBar } from "expo-status-bar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { StencilOverlay } from "./StencilOverlay";
+import { StencilConfig } from "../types/StencilTypes";
 import * as ImageManipulator from "expo-image-manipulator";
 
 const { width, height } = Dimensions.get("window");
@@ -26,6 +28,8 @@ export interface CameraScreenProps {
   onPhotosCompleted: (photos: string[]) => void;
   onClose: () => void;
   isVisible: boolean;
+  stencil?: StencilConfig;
+  photoTitle?: string;
 }
 
 export const CameraScreen: React.FC<CameraScreenProps> = ({
@@ -35,6 +39,8 @@ export const CameraScreen: React.FC<CameraScreenProps> = ({
   onPhotosCompleted,
   onClose,
   isVisible,
+  stencil,
+  photoTitle,
 }) => {
   console.log("🔴 CameraScreen рендерится, isVisible:", isVisible);
 
@@ -42,15 +48,49 @@ export const CameraScreen: React.FC<CameraScreenProps> = ({
   const [cameraType, setCameraType] = useState<"back" | "front">(
     initialCameraType
   );
+  
   const [flashMode, setFlashMode] = useState<"auto" | "on" | "off">("auto");
   const [capturedPhotos, setCapturedPhotos] = useState<string[]>([]);
   const [isCapturing, setIsCapturing] = useState(false);
   const [showPhotoModal, setShowPhotoModal] = useState(false);
   const [selectedPhotoIndex, setSelectedPhotoIndex] = useState(0);
-  const [isProcessing, setIsProcessing] = useState(false);
 
   const cameraRef = useRef<CameraView>(null);
   const insets = useSafeAreaInsets();
+
+  // Трафарет для селфи по умолчанию (изображение контура лица)
+  const selfieStencil: StencilConfig = {
+    type: "image",
+    image: {
+      source: require("../assets/images/faceid.png"),
+      widthPct: 70,
+      offsetYPct: 0,
+      guideText: "Разместите лицо в контуре",
+    },
+  };
+
+  // Трафарет для документов по умолчанию
+  const documentStencil: StencilConfig = {
+    type: "rect",
+    rect: {
+      aspect: 1.58,      // Соотношение сторон как у ID карты
+      widthPct: 85,      // Ширина 85% от ширины экрана
+      borderRadiusPct: 3, // Скругление углов
+      offsetYPct: 0,     // По центру экрана
+    },
+  };
+
+  // Выбираем трафарет: если нет переданного - используем дефолтный
+  // Если явно передан stencil (включая type: "none"), используем его
+  // Иначе выбираем дефолтный в зависимости от камеры
+  const activeStencil = stencil !== undefined
+    ? stencil
+    : (cameraType === "front" ? selfieStencil : documentStencil);
+
+  console.log("🔴 Camera permissions:", permission);
+  console.log("🔴 Camera type:", cameraType);
+  console.log("🔴 Active stencil:", activeStencil);
+  console.log("🔴 Stencil visible:", !!activeStencil);
 
   console.log("🔴 CameraScreen permission:", permission);
 
@@ -75,26 +115,20 @@ export const CameraScreen: React.FC<CameraScreenProps> = ({
     setIsCapturing(true);
     try {
       const photo = await cameraRef.current.takePictureAsync({
-        quality: cameraType === "front" ? 0.98 : 0.95, // Выше качество для селфи
+        quality: 1.0, // Максимальное качество без сжатия
         base64: true,
-        skipProcessing: cameraType === "front", // Пропускаем обработку для селфи
+        skipProcessing: true, // Пропускаем обработку для сохранения оригинальных пропорций
       });
 
       if (photo.base64) {
-        setIsProcessing(true);
-
-        // Для фронтальной камеры можно пропустить обработку для максимального качества
-        let finalPhoto: string;
-        if (cameraType === "front") {
-          // Для селфи: минимальная обработка или без обработки
-          finalPhoto = `data:image/jpeg;base64,${photo.base64}`;
-        } else {
-          // Для задней камеры: полная обработка
-          finalPhoto = await processImage(photo.base64);
+        let finalPhoto = `data:image/jpeg;base64,${photo.base64}`;
+        
+        // Если есть прямоугольный трафарет для документов - обрезаем фото
+        if (activeStencil && (activeStencil.type === "rect" || activeStencil.type === "rect+circle")) {
+          finalPhoto = await cropPhotoByStencil(finalPhoto, photo.width, photo.height);
         }
-
+        
         setCapturedPhotos((prev) => [...prev, finalPhoto]);
-        setIsProcessing(false);
       }
     } catch (error) {
       console.error("Error capturing photo:", error);
@@ -104,51 +138,79 @@ export const CameraScreen: React.FC<CameraScreenProps> = ({
     }
   };
 
-  const processImage = async (base64: string): Promise<string> => {
+  /**
+   * Обрезает фото по прямоугольному трафарету
+   */
+  const cropPhotoByStencil = async (
+    imageUri: string,
+    originalWidth: number,
+    originalHeight: number
+  ): Promise<string> => {
     try {
-      const imageUri = `data:image/jpeg;base64,${base64}`;
-
-      // Для фронтальной камеры используем более высокое качество и сохраняем пропорции
-      const isFrontCamera = cameraType === "front";
-
-      const manipulations = [];
-
-      if (isFrontCamera) {
-        // Для селфи: сохраняем высокое качество, не сжимаем сильно
-        manipulations.push({
-          resize: {
-            width: Math.min(1920, width * 2), // Меньший размер для селфи
-            height: Math.min(1080, height * 2),
-          },
-        });
-      } else {
-        // Для задней камеры: стандартная обработка
-        manipulations.push({
-          resize: {
-            width: Math.min(3840, width * 4),
-            height: Math.min(2160, height * 4),
-          },
-        });
+      if (!activeStencil?.rect) {
+        return imageUri;
       }
 
-      const result = await ImageManipulator.manipulateAsync(
+      // Вычисляем координаты трафарета на экране
+      const rect = activeStencil.rect;
+      const rectWidth = rect.widthPct ?? 80;
+      const rectAspect = rect.aspect ?? 1.58;
+      const rectOffsetY = rect.offsetYPct ?? 0;
+
+      // Размеры трафарета на экране
+      const stencilWidthPx = (rectWidth / 100) * width;
+      const stencilHeightPx = stencilWidthPx / rectAspect;
+      const stencilTopPx = (height / 2) + ((rectOffsetY / 100) * height) - (stencilHeightPx / 2);
+      const stencilLeftPx = width / 2 - stencilWidthPx / 2;
+
+      // Вычисляем соотношение между размером экрана и размером фото
+      const scaleX = originalWidth / width;
+      const scaleY = originalHeight / height;
+
+      // Координаты для обрезки в пикселях оригинала
+      const originX = Math.max(0, stencilLeftPx * scaleX);
+      const originY = Math.max(0, stencilTopPx * scaleY);
+      const cropWidth = Math.min(originalWidth - originX, stencilWidthPx * scaleX);
+      const cropHeight = Math.min(originalHeight - originY, stencilHeightPx * scaleY);
+
+      console.log("🔍 Cropping photo:", {
+        stencilScreen: { left: stencilLeftPx, top: stencilTopPx, width: stencilWidthPx, height: stencilHeightPx },
+        stencilPhoto: { originX, originY, cropWidth, cropHeight },
+        originalSize: { width: originalWidth, height: originalHeight },
+        scale: { scaleX, scaleY }
+      });
+
+      // Выполняем обрезку
+      const manipResult = await ImageManipulator.manipulateAsync(
         imageUri,
-        manipulations,
+        [
+          {
+            crop: {
+              originX,
+              originY,
+              width: cropWidth,
+              height: cropHeight,
+            },
+          },
+        ],
         {
-          compress: isFrontCamera ? 0.98 : 0.95, // Выше качество для селфи
+          compress: 1.0, // Максимальное качество без сжатия
           format: ImageManipulator.SaveFormat.JPEG,
           base64: true,
         }
       );
 
-      return result.base64
-        ? `data:image/jpeg;base64,${result.base64}`
-        : imageUri;
+      if (manipResult.base64) {
+        return `data:image/jpeg;base64,${manipResult.base64}`;
+      }
+
+      return imageUri;
     } catch (error) {
-      console.error("Error processing image:", error);
-      return `data:image/jpeg;base64,${base64}`;
+      console.error("Error cropping photo:", error);
+      return imageUri;
     }
   };
+
 
   const toggleCameraType = () => {
     setCameraType((current) => (current === "back" ? "front" : "back"));
@@ -240,8 +302,14 @@ export const CameraScreen: React.FC<CameraScreenProps> = ({
         >
           {/* Header */}
           <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
-            <TouchableOpacity onPress={onClose} style={styles.headerButton}>
-              <Ionicons name="arrow-back" size={24} color="white" />
+            <TouchableOpacity 
+              onPress={() => {
+                console.log("🔴 Back button pressed");
+                onClose();
+              }} 
+              style={styles.headerButton}
+            >
+              <Ionicons name="arrow-back" size={26} color="#191919" />
             </TouchableOpacity>
             <Text style={styles.headerText}>
               мин. {minPhotos} • макс. {maxPhotos} • снято{" "}
@@ -249,6 +317,13 @@ export const CameraScreen: React.FC<CameraScreenProps> = ({
             </Text>
             <View style={styles.headerButton} />
           </View>
+
+          {/* Photo Title */}
+          {photoTitle && (
+            <View style={styles.photoTitleContainer}>
+              <Text style={styles.photoTitleText}>{photoTitle}</Text>
+            </View>
+          )}
 
           {/* Photo previews */}
           {capturedPhotos.length > 0 && (
@@ -271,16 +346,14 @@ export const CameraScreen: React.FC<CameraScreenProps> = ({
           )}
 
           {/* Controls */}
-          <View
-            style={[styles.controls, { paddingBottom: insets.bottom + 20 }]}
-          >
+          <View style={[styles.controls, { paddingBottom: insets.bottom + 20 }]}>
             {/* Finish button */}
             {capturedPhotos.length >= minPhotos && (
               <TouchableOpacity
                 onPress={finishCapture}
                 style={styles.finishButton}
               >
-                <Ionicons name="checkmark" size={20} color="black" />
+                <Ionicons name="checkmark-circle" size={24} color="white" />
                 <Text style={styles.finishButtonText}>Отправить</Text>
               </TouchableOpacity>
             )}
@@ -292,25 +365,19 @@ export const CameraScreen: React.FC<CameraScreenProps> = ({
                 onPress={toggleFlashMode}
                 style={styles.controlButton}
               >
-                <MaterialIcons name={getFlashIcon()} size={24} color="white" />
+                <MaterialIcons name={getFlashIcon()} size={28} color="#191919" />
               </TouchableOpacity>
 
               {/* Capture button */}
               <TouchableOpacity
-                onPress={capturePhoto}
+                onPress={() => {
+                  console.log("🔴 Capture button pressed");
+                  capturePhoto();
+                }}
                 disabled={isCapturing || capturedPhotos.length >= maxPhotos}
-                // style={[
-                //   styles.captureButton,
-                //   {
-                //     opacity:
-                //       isCapturing || capturedPhotos.length >= maxPhotos
-                //         ? 0.5
-                //         : 1,
-                //   },
-                // ]}
               >
-                {isCapturing || isProcessing ? (
-                  <ActivityIndicator color="black" size="small" />
+                {isCapturing ? (
+                  <ActivityIndicator color="#191919" size="large" />
                 ) : (
                   <View style={styles.captureButtonInner}>
                     <View style={styles.captureButtonCircle} />
@@ -323,10 +390,16 @@ export const CameraScreen: React.FC<CameraScreenProps> = ({
                 onPress={toggleCameraType}
                 style={styles.controlButton}
               >
-                <Ionicons name="camera-reverse" size={24} color="white" />
+                <Ionicons name="camera-reverse" size={28} color="#191919" />
               </TouchableOpacity>
             </View>
           </View>
+
+          {/* Stencil Overlay - скрываем когда достаточно фото или если type === "none" */}
+          <StencilOverlay 
+            stencil={activeStencil} 
+            visible={!!activeStencil && activeStencil.type !== "none" && capturedPhotos.length < minPhotos} 
+          />
         </CameraView>
 
         {/* Photo modal */}
@@ -346,13 +419,13 @@ export const CameraScreen: React.FC<CameraScreenProps> = ({
               style={styles.modalCloseButton}
               onPress={() => setShowPhotoModal(false)}
             >
-              <Ionicons name="close" size={24} color="white" />
+              <Ionicons name="close" size={28} color="#191919" />
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.modalDeleteButton}
               onPress={() => deletePhoto(selectedPhotoIndex)}
             >
-              <Ionicons name="trash" size={24} color="white" />
+              <Ionicons name="trash" size={26} color="white" />
             </TouchableOpacity>
           </View>
         </Modal>
@@ -375,17 +448,63 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: 20,
     paddingVertical: 10,
+    backgroundColor: "rgba(25, 25, 25, 0.85)",
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(255, 255, 255, 0.15)",
   },
   headerButton: {
-    width: 40,
-    height: 40,
+    width: 44,
+    height: 44,
     justifyContent: "center",
     alignItems: "center",
+    backgroundColor: "#FFFFFF",
+    borderRadius: 22,
+    borderWidth: 0,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+    elevation: 5,
+    zIndex: 10,
   },
   headerText: {
     color: "white",
     fontSize: 14,
-    fontWeight: "500",
+    fontWeight: "700",
+    backgroundColor: "rgba(25, 25, 25, 0.6)",
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 14,
+    overflow: "hidden",
+    letterSpacing: 0.4,
+  },
+  photoTitleContainer: {
+    position: "absolute",
+    top: 100,
+    left: 0,
+    right: 0,
+    alignItems: "center",
+    paddingHorizontal: 20,
+    zIndex: 5,
+  },
+  photoTitleText: {
+    color: "white",
+    fontSize: 18,
+    fontWeight: "700",
+    textAlign: "center",
+    backgroundColor: "rgba(25, 25, 25, 0.9)",
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    borderRadius: 30,
+    borderWidth: 2,
+    borderColor: "rgba(255, 255, 255, 0.3)",
+    overflow: "hidden",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.5,
+    shadowRadius: 12,
+    elevation: 10,
+    letterSpacing: 0.5,
   },
   photoPreviewContainer: {
     position: "absolute",
@@ -397,14 +516,20 @@ const styles = StyleSheet.create({
   },
   photoPreviewItem: {
     marginRight: 12,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.5,
+    shadowRadius: 8,
+    elevation: 10,
   },
   photoPreview: {
     width: 80,
     height: 80,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.3)",
-    backgroundColor: "rgba(0, 0, 0, 0.1)",
+    borderRadius: 16,
+    borderWidth: 3,
+    borderColor: "#FFFFFF",
+    backgroundColor: "rgba(0, 0, 0, 0.2)",
+    resizeMode: "cover",
   },
   controls: {
     position: "absolute",
@@ -413,25 +538,32 @@ const styles = StyleSheet.create({
     right: 0,
     paddingHorizontal: 30,
     paddingTop: 20,
+    zIndex: 10, // Добавляем z-index для контролов
   },
   finishButton: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "white",
-    paddingHorizontal: 30,
-    paddingVertical: 12,
-    borderRadius: 25,
+    backgroundColor: "#10B981",
+    paddingHorizontal: 36,
+    paddingVertical: 14,
+    borderRadius: 30,
     marginBottom: 40,
     alignSelf: "center",
-    borderWidth: 1,
-    borderColor: "rgba(0, 0, 0, 0.2)",
+    borderWidth: 2,
+    borderColor: "rgba(255, 255, 255, 0.3)",
+    shadowColor: "#10B981",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.5,
+    shadowRadius: 12,
+    elevation: 10,
   },
   finishButtonText: {
-    color: "black",
-    fontSize: 16,
-    fontWeight: "600",
+    color: "white",
+    fontSize: 18,
+    fontWeight: "700",
     marginLeft: 8,
+    letterSpacing: 0.5,
   },
   cameraControls: {
     flexDirection: "row",
@@ -439,12 +571,19 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   controlButton: {
-    width: 50,
-    height: 50,
-    borderRadius: 25,
-    backgroundColor: "rgba(0, 0, 0, 0.5)",
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: "#FFFFFF",
     justifyContent: "center",
     alignItems: "center",
+    borderWidth: 0,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.4,
+    shadowRadius: 10,
+    elevation: 12,
+    zIndex: 15,
   },
   captureButton: {
     width: 70,
@@ -465,83 +604,122 @@ const styles = StyleSheet.create({
     elevation: 5,
   },
   captureButtonInner: {
-    width: 65,
-    height: 65,
+    width: 78,
+    height: 78,
     borderRadius: 9999,
     justifyContent: "center",
     alignItems: "center",
-    borderWidth: 3,
-    borderColor: "#E5E7EB",
+    borderWidth: 5,
+    borderColor: "#FFFFFF",
+    backgroundColor: "transparent",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.6,
+    shadowRadius: 16,
+    elevation: 18,
+    zIndex: 20,
   },
   captureButtonCircle: {
-    width: 50,
-    height: 50,
+    width: 60,
+    height: 60,
     borderRadius: 9999,
-    backgroundColor: "white",
-    borderWidth: 2,
-    borderColor: "#D1D5DB",
+    backgroundColor: "#FFFFFF",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.4,
+    shadowRadius: 8,
+    elevation: 10,
   },
   errorContainer: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: "black",
+    backgroundColor: "#000000",
     padding: 20,
   },
   errorTitle: {
-    fontSize: 24,
-    fontWeight: "bold",
+    fontSize: 26,
+    fontWeight: "700",
     color: "white",
     marginTop: 20,
+    letterSpacing: 0.5,
   },
   errorText: {
     fontSize: 16,
     color: "#9CA3AF",
     textAlign: "center",
     marginTop: 10,
+    lineHeight: 24,
   },
   errorButton: {
-    backgroundColor: "white",
-    paddingHorizontal: 30,
-    paddingVertical: 12,
-    borderRadius: 25,
-    marginTop: 15,
+    backgroundColor: "#10B981",
+    paddingHorizontal: 36,
+    paddingVertical: 14,
+    borderRadius: 30,
+    marginTop: 20,
+    borderWidth: 2,
+    borderColor: "rgba(255, 255, 255, 0.2)",
+    shadowColor: "#10B981",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.4,
+    shadowRadius: 10,
+    elevation: 8,
   },
   errorButtonText: {
-    color: "black",
-    fontSize: 16,
-    fontWeight: "600",
+    color: "white",
+    fontSize: 17,
+    fontWeight: "700",
+    letterSpacing: 0.5,
   },
   modalContainer: {
     flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.9)",
+    backgroundColor: "rgba(0, 0, 0, 0.95)",
     justifyContent: "center",
     alignItems: "center",
   },
   modalImage: {
     width: width * 0.95,
     height: height * 0.8,
-    borderRadius: 12,
+    borderRadius: 20,
     backgroundColor: "rgba(0, 0, 0, 0.1)",
+    borderWidth: 2,
+    borderColor: "rgba(255, 255, 255, 0.1)",
+    maxWidth: width * 0.95,
+    maxHeight: height * 0.8,
   },
   modalCloseButton: {
     position: "absolute",
-    bottom: 20,
-    right: 20,
-    width: 40,
-    height: 40,
+    bottom: 30,
+    right: 30,
+    width: 56,
+    height: 56,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 28,
+    borderWidth: 0,
     justifyContent: "center",
     alignItems: "center",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.5,
+    shadowRadius: 15,
+    elevation: 12,
   },
   modalDeleteButton: {
     position: "absolute",
-    bottom: 20,
-    left: 20,
-    width: 40,
-    height: 40,
-    backgroundColor: "red",
-    borderRadius: 20,
+    bottom: 30,
+    left: 30,
+    width: 56,
+    height: 56,
+    backgroundColor: "#EF4444",
+    borderRadius: 28,
+    borderWidth: 2,
+    borderColor: "rgba(255, 255, 255, 0.3)",
     justifyContent: "center",
     alignItems: "center",
+    shadowColor: "#EF4444",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.5,
+    shadowRadius: 12,
+    elevation: 10,
   },
 });

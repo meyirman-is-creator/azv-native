@@ -1,10 +1,13 @@
 import { useState, useCallback } from "react";
 import { CameraService } from "../services/CameraService";
+import { StencilConfig } from "../types/StencilTypes";
 
 export interface UseCameraOptions {
   minPhotos?: number;
   maxPhotos?: number;
   cameraType?: "back" | "front";
+  stencil?: StencilConfig;
+  photoTitle?: string;
 }
 
 export const useCamera = () => {

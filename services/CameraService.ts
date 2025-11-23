@@ -8,6 +8,7 @@ export interface CameraOptions {
   quality?: number;
   maxWidth?: number;
   maxHeight?: number;
+  isDocument?: boolean; // Для документов включается обрезка
 }
 
 export interface MultiplePhotoOptions {
@@ -71,7 +72,9 @@ export class CameraService {
     try {
       console.log(
         "🔍 CameraService.capturePhoto - cameraType:",
-        options.cameraType
+        options.cameraType,
+        "isDocument:",
+        options.isDocument
       );
 
       const hasPermission = await this.requestPermissions();
@@ -81,8 +84,8 @@ export class CameraService {
 
       const result = await ImagePicker.launchCameraAsync({
         mediaTypes: ImagePicker.MediaTypeOptions.Images,
-        allowsEditing: false,
-        aspect: [4, 3],
+        allowsEditing: options.isDocument || false, // Включаем обрезку для документов
+        aspect: options.isDocument ? [158, 100] : undefined, // Соотношение сторон документа
         quality: options.quality || 0.85,
         base64: true,
         cameraType:
@@ -107,8 +110,9 @@ export class CameraService {
 
   /**
    * Pick a single photo from gallery
+   * @param isDocument - если true, включает режим обрезки для документов
    */
-  public async pickSinglePhoto(): Promise<string | null> {
+  public async pickSinglePhoto(isDocument: boolean = false): Promise<string | null> {
     try {
       const hasPermission = await this.requestPermissions();
       if (!hasPermission) {
@@ -117,8 +121,8 @@ export class CameraService {
 
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ImagePicker.MediaTypeOptions.Images,
-        allowsEditing: false,
-        aspect: [4, 3],
+        allowsEditing: isDocument, // Включаем обрезку для документов
+        aspect: isDocument ? [158, 100] : undefined, // Соотношение сторон документа
         quality: 0.85,
         base64: true,
       });
@@ -210,7 +214,7 @@ export class CameraService {
           const result = await ImagePicker.launchCameraAsync({
             mediaTypes: ImagePicker.MediaTypeOptions.Images,
             allowsEditing: false,
-            aspect: [4, 3],
+            // Убираем aspect ratio ограничения, чтобы сохранить оригинальные пропорции
             quality: 0.85,
             base64: true,
             cameraType:
@@ -351,7 +355,7 @@ export class CameraService {
     return {
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
       allowsEditing: false,
-      aspect: [4, 3],
+      // Убираем aspect ratio ограничения, чтобы сохранить оригинальные пропорции
       quality: 0.85,
       base64: true,
       cameraType:

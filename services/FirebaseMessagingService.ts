@@ -17,6 +17,7 @@ try {
   messaging = null;
 }
 
+
 interface RemoteMessage {
   notification?: {
     title?: string;
@@ -135,34 +136,29 @@ export class FirebaseMessagingService {
    */
   private async initExpoNotifications(): Promise<void> {
     try {
-      // Configure Expo notifications
-      Notifications.setNotificationHandler({
-        handleNotification: async () => ({
-          shouldShowAlert: true,
-          shouldPlaySound: true,
-          shouldSetBadge: false,
-          shouldShowBanner: true,
-          shouldShowList: true,
-        }),
-      });
-
-      // Get Expo push token
+      console.log("🔔 Initializing Expo notifications...");
+      
+      // setNotificationHandler is configured globally in _layout.tsx
+      // to avoid duplicate registration
+      
+      console.log("🎫 Getting Expo push token...");
+      
+      // Get Expo push token with correct project ID
       const tokenData = await Notifications.getExpoPushTokenAsync({
-        projectId: "c206b664-9c6d-4c6f-99bc-0248f12ce9a7", // From your app.json
+        projectId: "1741b81e-4164-4aaf-a288-b65573eea621", // Correct from app.json
       });
 
       this.expoPushToken = tokenData.data;
+      console.log("✅ Expo push token received:", this.expoPushToken);
+      
       await this.saveTokenToServer(this.expoPushToken);
 
       // Set up notification listeners
       this.setupExpoNotificationHandlers();
 
-      console.log(
-        "✅ Expo notifications initialized with token:",
-        this.expoPushToken
-      );
+      console.log("✅ Expo notifications fully initialized");
     } catch (error) {
-      console.error("Error initializing Expo notifications:", error);
+      console.error("❌ Error initializing Expo notifications:", error);
     }
   }
 
@@ -205,23 +201,19 @@ export class FirebaseMessagingService {
    * Set up Expo notification handlers
    */
   private setupExpoNotificationHandlers(): void {
-    // Handle foreground notifications
-    const foregroundSubscription =
-      Notifications.addNotificationReceivedListener((notification) => {
-        console.log("📱 Expo foreground notification received:", notification);
-        this.onForegroundMessage({
-          notification: {
-            title: notification.request.content.title || undefined,
-            body: notification.request.content.body || undefined,
-          },
-          data: notification.request.content.data as Record<string, string>,
-        });
-      });
-
-    // Handle notification taps
+    console.log("🔧 Setting up Expo notification listeners...");
+    
+    // NOTE: Notification listeners are handled by NotificationContext.tsx
+    // to avoid duplicate listeners and infinite loops.
+    // This method is kept for future FCM-specific logic if needed.
+    
+    // Handle notification taps (this doesn't create duplicate notifications)
     const responseSubscription =
       Notifications.addNotificationResponseReceivedListener((response) => {
-        console.log("📱 Expo notification response received:", response);
+        console.log("👆 [TAP] User tapped notification!");
+        console.log("   Title:", response.notification.request.content.title);
+        console.log("   Action:", response.actionIdentifier);
+        
         this.onNotificationOpenedApp({
           notification: {
             title: response.notification.request.content.title || undefined,
@@ -235,8 +227,9 @@ export class FirebaseMessagingService {
       });
 
     // Store subscriptions for cleanup
-    this.foregroundSubscription = foregroundSubscription;
     this.responseSubscription = responseSubscription;
+    
+    console.log("✅ Expo notification listeners configured");
   }
 
   /**
@@ -244,22 +237,25 @@ export class FirebaseMessagingService {
    */
   private async saveTokenToServer(token: string): Promise<void> {
     try {
-      console.log("📱 Token received:", token);
+      console.log("💾 [SAVE TOKEN] Starting token save process...");
+      console.log("   Token:", token);
 
       // Store token for later use
       this.pendingFcmToken = token;
       await AsyncStorage.setItem("push_token", token);
+      console.log("✅ Token saved to AsyncStorage");
 
       // Try to send to backend if WebView service is available
       if (this.webViewService) {
+        console.log("🌐 WebView service available, sending to backend...");
         await this.sendTokenToBackend(token);
       } else {
         console.log(
-          "WebView service not available yet, token will be sent later"
+          "⏳ WebView service not available yet, token will be sent later"
         );
       }
     } catch (error) {
-      console.error("Error saving token:", error);
+      console.error("❌ Error saving token:", error);
     }
   }
 
@@ -301,18 +297,21 @@ export class FirebaseMessagingService {
    * Handle foreground messages
    */
   private onForegroundMessage(remoteMessage: RemoteMessage): void {
-    console.log("📱 Foreground message received:", remoteMessage);
+    console.log("📱 [HANDLER] Foreground message processing...");
+    console.log("   Full message:", JSON.stringify(remoteMessage, null, 2));
 
     // Handle the message (show local notification, update UI, etc.)
     if (remoteMessage.notification) {
-      // You can show a local notification here or update UI
-      console.log("Notification:", remoteMessage.notification);
-
-      // Example: Show alert for foreground messages
-      // Alert.alert(
-      //   remoteMessage.notification.title || 'New Message',
-      //   remoteMessage.notification.body || 'You have a new message'
-      // );
+      console.log("📬 Notification data found:");
+      console.log("   Title:", remoteMessage.notification.title);
+      console.log("   Body:", remoteMessage.notification.body);
+      
+      // Log if there's additional data
+      if (remoteMessage.data) {
+        console.log("   Extra data:", remoteMessage.data);
+      }
+    } else {
+      console.log("⚠️ No notification in message, might be data-only");
     }
   }
 
@@ -427,16 +426,12 @@ export class FirebaseMessagingService {
   }
 
   // Store subscriptions for cleanup
-  private foregroundSubscription?: any;
   private responseSubscription?: any;
 
   /**
    * Cleanup subscriptions
    */
   public cleanup(): void {
-    if (this.foregroundSubscription) {
-      this.foregroundSubscription.remove();
-    }
     if (this.responseSubscription) {
       this.responseSubscription.remove();
     }

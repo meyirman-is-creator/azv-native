@@ -12,6 +12,7 @@ import {
 import { WebView } from "react-native-webview";
 import { AppConstants } from "../constants/AppConstants";
 import { CameraProvider, useCamera } from "../contexts/CameraContext";
+import { usePrivacyPolicy } from "../contexts/PrivacyPolicyContext";
 import { FirebaseMessagingService } from "../services/FirebaseMessagingService";
 import { WebViewService, setCameraContext } from "../services/WebViewService";
 import { CameraWrapper } from "./CameraWrapper";
@@ -30,11 +31,22 @@ const AZVWebViewInner: React.FC<AZVWebViewProps> = ({
   onLoadEnd,
 }) => {
   const cameraContext = useCamera();
+  const { showPrivacyPolicy } = usePrivacyPolicy();
 
   // Set camera context in WebViewService
   useEffect(() => {
     setCameraContext(cameraContext);
   }, [cameraContext]);
+
+  // Set privacy policy callback in WebViewService
+  useEffect(() => {
+    const webViewService = WebViewService.getInstance();
+    webViewService.setCallbacks({
+      onOpenPrivacyPolicy: () => {
+        showPrivacyPolicy();
+      },
+    });
+  }, [showPrivacyPolicy]);
 
   const webViewRef = useRef<WebView>(null);
   const webViewService = WebViewService.getInstance();
@@ -207,6 +219,74 @@ const AZVWebViewInner: React.FC<AZVWebViewProps> = ({
   const handleWebViewLoadEnd = useCallback(() => {
     reloadAttemptsRef.current = 0;
     webViewService.handleLoadEnd(AppConstants.baseUrl);
+    
+    // Инжектируем перехват геолокации СРАЗУ после загрузки страницы
+    const geolocationInterceptScript = `
+      (function() {
+        if (navigator.geolocation && !window._geolocationPatched) {
+          window._geolocationPatched = true;
+          
+          const originalGetCurrentPosition = navigator.geolocation.getCurrentPosition.bind(navigator.geolocation);
+          const originalWatchPosition = navigator.geolocation.watchPosition.bind(navigator.geolocation);
+          
+          // Хранилище для коллбеков
+          window._geoCallbacks = {};
+          let callbackId = 0;
+          
+          // Перехватываем getCurrentPosition
+          navigator.geolocation.getCurrentPosition = function(success, error, options) {
+            const id = callbackId++;
+            window._geoCallbacks[id] = { success, error, options, original: originalGetCurrentPosition };
+            
+            // Отправляем запрос в React Native
+            window.ReactNativeWebView.postMessage(JSON.stringify({
+              action: 'geolocationRequest',
+              data: { callbackId: id, method: 'getCurrentPosition' }
+            }));
+          };
+          
+          // Перехватываем watchPosition
+          navigator.geolocation.watchPosition = function(success, error, options) {
+            const id = callbackId++;
+            window._geoCallbacks[id] = { success, error, options, original: originalWatchPosition };
+            
+            window.ReactNativeWebView.postMessage(JSON.stringify({
+              action: 'geolocationRequest',
+              data: { callbackId: id, method: 'watchPosition' }
+            }));
+            
+            return id; // Возвращаем ID как watchId
+          };
+          
+          // Функция для обработки ответа от React Native
+          window._handleGeolocationResponse = function(callbackId, allowed) {
+            const callback = window._geoCallbacks[callbackId];
+            if (!callback) return;
+            
+            if (allowed) {
+              // Вызываем оригинальный метод
+              callback.original(callback.success, callback.error, callback.options);
+            } else {
+              // Вызываем error callback
+              if (callback.error) {
+                callback.error({
+                  code: 1,
+                  message: 'User denied Geolocation',
+                  PERMISSION_DENIED: 1
+                });
+              }
+            }
+            
+            delete window._geoCallbacks[callbackId];
+          };
+          
+          console.log('✅ Geolocation API перехвачен');
+        }
+      })();
+      true;
+    `;
+    
+    webViewRef.current?.injectJavaScript(geolocationInterceptScript);
   }, [webViewService]);
 
 
@@ -239,6 +319,45 @@ const AZVWebViewInner: React.FC<AZVWebViewProps> = ({
         if (data?.t === "pong") {
           pongCounterRef.current++;
           return; // страница жива — дальше ничего не делаем
+        }
+        
+        // Обрабатываем запрос на геолокацию
+        if (data?.action === "geolocationRequest") {
+          const { callbackId, method } = data.data;
+          
+          Alert.alert(
+            "Location Permission",
+            "AZV Motors uses your location to:\n\n" +
+            "• Display nearby available vehicles\n" +
+            "• Navigate to vehicle pickup points\n" +
+            "• Track rented vehicle locations in real-time\n" +
+            "• Confirm vehicle return at designated locations\n" +
+            "• Send rental expiration reminders\n\n" +
+            "Your location is only used while the app is active and helps make the rental process convenient and secure.",
+            [
+              {
+                text: "Don't Allow",
+                style: "cancel",
+                onPress: () => {
+                  console.log("❌ [GEOLOCATION] User denied permission");
+                  webViewRef.current?.injectJavaScript(
+                    `window._handleGeolocationResponse(${callbackId}, false); true;`
+                  );
+                }
+              },
+              {
+                text: "Allow",
+                onPress: () => {
+                  console.log("✅ [GEOLOCATION] User granted permission");
+                  webViewRef.current?.injectJavaScript(
+                    `window._handleGeolocationResponse(${callbackId}, true); true;`
+                  );
+                }
+              }
+            ],
+            { cancelable: false }
+          );
+          return;
         }
       } catch {}
       // остальное — как было
@@ -287,6 +406,27 @@ const AZVWebViewInner: React.FC<AZVWebViewProps> = ({
     safeReload(true);
   }, [safeReload]);
 
+  // Handle geolocation permission requests from WebView (fallback)
+  const handleGeolocationPermission = useCallback((event: any) => {
+    console.log("📍 [GEOLOCATION] Fallback: WebView показывает системный диалог");
+    console.log("   Origin:", event.nativeEvent.origin);
+    
+    // Это fallback на случай, если JavaScript перехват не сработал
+    // Автоматически разрешаем для наших доменов
+    const isOurDomain = event.nativeEvent.origin?.includes('azvmotors.kz') || 
+                        event.nativeEvent.origin?.includes('localhost') ||
+                        event.nativeEvent.origin?.includes('192.168') ||
+                        event.nativeEvent.origin?.includes('172.20');
+    
+    if (isOurDomain) {
+      console.log("✅ [GEOLOCATION] Автоматически разрешаем (fallback)");
+      event.nativeEvent.callback(event.nativeEvent.origin, true, false);
+    } else {
+      console.log("❌ [GEOLOCATION] Отклоняем запрос от неизвестного домена");
+      event.nativeEvent.callback(event.nativeEvent.origin, false, false);
+    }
+  }, []);
+
   return (
     <ConnectionManagerWrapper onWebViewReload={handleWebViewReload}>
       <View style={styles.container}>
@@ -305,12 +445,17 @@ const AZVWebViewInner: React.FC<AZVWebViewProps> = ({
           onMessage={handleMessage}
           onNavigationStateChange={handleNavigationStateChange}
           onShouldStartLoadWithRequest={handleShouldStartLoadWithRequest}
+          onGeolocationPermissionsShowPrompt={handleGeolocationPermission}
           javaScriptEnabled={true}
           onContentProcessDidTerminate={onContentProcessDidTerminate}
           onRenderProcessGone={onRenderProcessGone}
           domStorageEnabled={true}
           startInLoadingState={true}
-          scalesPageToFit={true}
+          scalesPageToFit={false}
+          bounces={false}
+          scrollEnabled={true}
+          showsHorizontalScrollIndicator={false}
+          showsVerticalScrollIndicator={true}
           allowsBackForwardNavigationGestures={true}
           allowsLinkPreview={false}
           allowsInlineMediaPlayback={true}
@@ -318,7 +463,7 @@ const AZVWebViewInner: React.FC<AZVWebViewProps> = ({
           mixedContentMode="always"
           thirdPartyCookiesEnabled={true}
           sharedCookiesEnabled={true}
-          geolocationEnabled
+          geolocationEnabled={true}
           userAgent="AZV-React-Native-WebView"
           renderLoading={() => (
             <View style={styles.loadingContainer}>

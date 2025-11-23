@@ -73,8 +73,11 @@ export class ApiService {
     accessToken: string
   ): Promise<boolean> {
     try {
-      console.log("Sending FCM token to backend:", fcmToken);
-      console.log("Using access token:", accessToken.substring(0, 10) + "...");
+      console.log("📱 [SAVE_TOKEN] Starting token save to backend");
+      console.log("   Token:", fcmToken.substring(0, 50) + "...");
+      console.log("   Access token:", accessToken.substring(0, 10) + "...");
+      console.log("   Endpoint:", AppConstants.saveTokenEndpoint);
+      console.log("   Base URL:", AppConstants.apiBaseUrl);
 
       const response: AxiosResponse = await this.axiosInstance.post(
         AppConstants.saveTokenEndpoint,
@@ -86,19 +89,29 @@ export class ApiService {
         }
       );
 
+      console.log("✅ [SAVE_TOKEN] Response received");
+      console.log("   Status:", response.status);
+      console.log("   Data:", JSON.stringify(response.data, null, 2));
+
       if (response.status === 200 || response.status === 201) {
-        console.log("FCM token successfully sent to backend");
+        console.log("✅ [SAVE_TOKEN] Token successfully sent to backend");
         return true;
       } else {
-        console.log("Failed to send FCM token. Status:", response.status);
-        console.log("Response body:", response.data);
+        console.log("❌ [SAVE_TOKEN] Unexpected status code:", response.status);
+        console.log("   Response body:", response.data);
         return false;
       }
     } catch (error: any) {
-      console.error("Error sending FCM token to backend:", error);
+      console.error("❌ [SAVE_TOKEN] Error sending token to backend");
+      console.error("   Error type:", error.constructor.name);
+      console.error("   Error message:", error.message);
       if (error.response) {
-        console.error("Response status:", error.response.status);
-        console.error("Response data:", error.response.data);
+        console.error("   Response status:", error.response.status);
+        console.error("   Response data:", JSON.stringify(error.response.data, null, 2));
+        console.error("   Response headers:", JSON.stringify(error.response.headers, null, 2));
+      } else if (error.request) {
+        console.error("   No response received from server");
+        console.error("   Request:", error.request);
       }
       return false;
     }

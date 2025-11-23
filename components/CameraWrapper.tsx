@@ -18,6 +18,8 @@ export const CameraWrapper: React.FC = () => {
       onPhotosCompleted={onPhotosCompleted}
       onClose={closeCamera}
       isVisible={isCameraVisible}
+      stencil={cameraOptions.stencil}
+      photoTitle={cameraOptions.photoTitle}
     />
   );
 };

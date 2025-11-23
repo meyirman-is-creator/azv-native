@@ -1,5 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { WebView } from "react-native-webview";
+import { Linking } from "react-native";
 import { AppConstants } from "../constants/AppConstants";
 import { JavaScriptConstants } from "../constants/JavaScriptConstants";
 import { ApiService } from "./ApiService";
@@ -11,6 +12,7 @@ import {
   LocationService,
 } from "./LocationService";
 import { UrlService } from "./UrlService";
+import { FirebaseMessagingService } from "./FirebaseMessagingService";
 
 // Camera context will be injected from the component
 let cameraContext: any = null;
@@ -29,6 +31,7 @@ export interface WebViewServiceCallbacks {
   onLoadStart?: (url: string) => void;
   onLoadEnd?: (url: string) => void;
   onError?: (error: any) => void;
+  onOpenPrivacyPolicy?: () => void;
 }
 
 export class WebViewService {
@@ -159,6 +162,15 @@ export class WebViewService {
         case "accessTokenResponse":
           await this.handleAccessTokenResponse(parsedMessage.data);
           break;
+        case "openPrivacyPolicy":
+          await this.handleOpenPrivacyPolicy(parsedMessage.data);
+          break;
+        case "paymentSuccess":
+          await this.handlePaymentSuccess(parsedMessage.data);
+          break;
+        case "paymentError":
+          await this.handlePaymentError(parsedMessage.data);
+          break;
         default:
           console.warn("Unknown action:", parsedMessage.action);
       }
@@ -172,11 +184,22 @@ export class WebViewService {
    */
   private async handleCapturePhoto(data: string): Promise<void> {
     try {
-      const cameraType = data || "back";
-      console.log("🔍 handleCapturePhoto - cameraType:", cameraType);
+      // Пытаемся распарсить data как JSON, если не получается - используем как строку
+      let cameraOptions: { cameraType?: string; isDocument?: boolean } = { cameraType: "back" };
+      
+      try {
+        const parsedData = JSON.parse(data);
+        cameraOptions = parsedData;
+      } catch {
+        // Если data - просто строка, используем её как cameraType
+        cameraOptions.cameraType = data || "back";
+      }
+
+      console.log("🔍 handleCapturePhoto - options:", cameraOptions);
 
       const photoBase64 = await this.cameraService.capturePhoto({
-        cameraType: cameraType as "back" | "front",
+        cameraType: (cameraOptions.cameraType || "back") as "back" | "front",
+        isDocument: cameraOptions.isDocument || false,
       });
 
       const jsCode = photoBase64
@@ -197,7 +220,19 @@ export class WebViewService {
    */
   private async handlePickSinglePhoto(data: string): Promise<void> {
     try {
-      const photoBase64 = await this.cameraService.pickSinglePhoto();
+      // Пытаемся распарсить data как JSON
+      let isDocument = false;
+      
+      try {
+        const parsedData = JSON.parse(data);
+        isDocument = parsedData.isDocument || false;
+      } catch {
+        // Если data - просто строка или пустая, пропускаем
+      }
+
+      console.log("🔍 handlePickSinglePhoto - isDocument:", isDocument);
+
+      const photoBase64 = await this.cameraService.pickSinglePhoto(isDocument);
 
       const jsCode = photoBase64
         ? JavaScriptConstants.successCallback(photoBase64, "single")
@@ -244,6 +279,8 @@ export class WebViewService {
       const minPhotos = data?.minPhotos || AppConstants.defaultMinPhotos;
       const maxPhotos = data?.maxPhotos || AppConstants.defaultMaxPhotos;
       const cameraType = data?.cameraType || "back";
+      const stencil = data?.stencil || null;
+      const photoTitle = data?.photoTitle || null;
 
       console.log("🔍 handleCaptureMultiplePhotos - data:", data);
 
@@ -255,6 +292,8 @@ export class WebViewService {
             minPhotos,
             maxPhotos,
             cameraType,
+            stencil,
+            photoTitle,
           });
 
           console.log(
@@ -413,8 +452,39 @@ export class WebViewService {
       // Store the access token for later use
       await AsyncStorage.setItem("access_token", data);
       console.log("✅ Access token stored successfully");
+      
+      // После сохранения access token, попытаться синхронизировать FCM токен
+      // Это важно при перезаходе в приложение, когда access token получается заново
+      this.syncFCMTokenAfterAccessToken();
     } catch (error) {
       console.error("Error handling access token:", error);
+    }
+  }
+
+  /**
+   * Синхронизировать FCM токен после получения access token
+   */
+  private async syncFCMTokenAfterAccessToken(): Promise<void> {
+    try {
+      // Небольшая задержка, чтобы убедиться, что access token сохранен
+      setTimeout(async () => {
+        const firebaseService = FirebaseMessagingService.getInstance();
+        const fcmToken = firebaseService.getCurrentToken();
+        
+        if (fcmToken) {
+          console.log("🔄 [WEBVIEW] Access token получен, синхронизируем FCM токен...");
+          const success = await this.sendFCMTokenToBackend(fcmToken);
+          if (success) {
+            console.log("✅ [WEBVIEW] FCM токен успешно синхронизирован после получения access token");
+          } else {
+            console.log("⚠️ [WEBVIEW] Не удалось синхронизировать FCM токен после получения access token");
+          }
+        } else {
+          console.log("⏳ [WEBVIEW] FCM токен еще не готов, будет синхронизирован позже");
+        }
+      }, 1000); // 1 секунда задержки
+    } catch (error) {
+      console.error("❌ [WEBVIEW] Ошибка при синхронизации FCM токена:", error);
     }
   }
 
@@ -685,6 +755,86 @@ export class WebViewService {
 
     // Notify WebView is ready
     this.notifyWebViewReady();
+  }
+
+  /**
+   * Handle open privacy policy request
+   */
+  private async handleOpenPrivacyPolicy(data: string): Promise<void> {
+    try {
+      console.log("🔍 handleOpenPrivacyPolicy - data:", data);
+      
+      // Open external privacy policy URL
+      const privacyPolicyUrl = AppConstants.privacyPolicyUrl;
+      
+      const canOpen = await Linking.canOpenURL(privacyPolicyUrl);
+      if (canOpen) {
+        await Linking.openURL(privacyPolicyUrl);
+        console.log("✅ Privacy policy opened in external browser");
+      } else {
+        console.error("❌ Cannot open privacy policy URL:", privacyPolicyUrl);
+        // Fallback to internal privacy policy if external URL fails
+        if (this.callbacks.onOpenPrivacyPolicy) {
+          this.callbacks.onOpenPrivacyPolicy();
+        }
+      }
+      
+    } catch (error) {
+      console.error("Error opening privacy policy:", error);
+      // Fallback to internal privacy policy if external URL fails
+      if (this.callbacks.onOpenPrivacyPolicy) {
+        this.callbacks.onOpenPrivacyPolicy();
+      }
+    }
+  }
+
+  /**
+   * Handle payment success notification from WebView
+   */
+  private async handlePaymentSuccess(data: any): Promise<void> {
+    try {
+      console.log("💳 [PAYMENT SUCCESS] Получено уведомление об успешной оплате:", data);
+      
+      // Здесь можно добавить логику для обновления кэша баланса или других данных
+      // Например:
+      // - Обновить баланс в AsyncStorage
+      // - Показать нативное уведомление об успешной оплате
+      // - Обновить UI если нужно
+      
+      if (data?.amount && data?.newBalance) {
+        console.log(`✅ [PAYMENT SUCCESS] Баланс пополнен на ${data.amount}, новый баланс: ${data.newBalance}`);
+        if (data?.bonus > 0) {
+          console.log(`🎁 [PAYMENT SUCCESS] Начислен бонус: ${data.bonus}`);
+        }
+        
+        // Можно сохранить новый баланс в AsyncStorage для кэширования
+        // await AsyncStorage.setItem("wallet_balance", data.newBalance.toString());
+      }
+      
+    } catch (error) {
+      console.error("❌ Error handling payment success:", error);
+    }
+  }
+
+  /**
+   * Handle payment error notification from WebView
+   */
+  private async handlePaymentError(data: any): Promise<void> {
+    try {
+      console.log("💳 [PAYMENT ERROR] Получено уведомление об ошибке оплаты:", data);
+      
+      // Здесь можно добавить логику для обработки ошибок оплаты
+      // Например:
+      // - Показать нативное уведомление об ошибке
+      // - Логировать ошибку в аналитику
+      
+      if (data?.error && data?.status) {
+        console.log(`❌ [PAYMENT ERROR] ${data.error} (статус: ${data.status})`);
+      }
+      
+    } catch (error) {
+      console.error("❌ Error handling payment error:", error);
+    }
   }
 
   /**

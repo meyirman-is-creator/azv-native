@@ -50,8 +50,18 @@ export const AppConstants = {
   apiBaseUrl: "https://api.azvmotors.kz",
   saveTokenEndpoint: "/notifications/save_token",
 
+  // Privacy Policy URL
+  privacyPolicyUrl: "https://g21z9.azvmotors.kz/privacy-policy",
+
   // Logging
   progressLogInterval: 25,
+
+  // App Store Age Rating Information
+  ageRating: {
+    parentalControls: false,
+    ageAssurance: false,
+    description: "Приложение не содержит функций родительского контроля или возрастной проверки"
+  },
 
   // Helper methods
   isAllowedUrl: (url: string): boolean => {

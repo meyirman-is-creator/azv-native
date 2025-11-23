@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "azv-react",
+    "name": "AZV Motors",
     "slug": "azv-react",
-    "version": "3.0.19",
+    "version": "3.0.24",
     "orientation": "default",
     "icon": "./assets/images/logo.png",
     "scheme": "azvreact",
@@ -13,40 +13,101 @@
       "supportsTablet": true,
       "requireFullScreen": false,
       "infoPlist": {
-        "NSCameraUsageDescription": "Приложение использует камеру для создания фотографий",
-        "NSMicrophoneUsageDescription": "Приложение использует микрофон для записи видео",
-        "NSPhotoLibraryUsageDescription": "Приложение использует доступ к фотографиям для выбора изображений пользователем и загрузки их в профиль или для создания контента",
-        "NSPhotoLibraryAddUsageDescription": "Приложение сохраняет созданные пользователем фотографии в галерею",
+        "NSCameraUsageDescription": "AZV Motors uses the camera to take photos of vehicles for rental documentation, user profile pictures, and damage reports. Photos are used to verify vehicle condition before and after rental periods.",
+        "NSPhotoLibraryUsageDescription": "AZV Motors accesses your photo library to allow you to select images for uploading to your profile, documenting vehicle condition, and creating rental-related content. This permission is essential for providing visual documentation.",
+        "NSPhotoLibraryAddUsageDescription": "AZV Motors saves user-created photos to your gallery for documentation purposes and easy access to rental-related images.",
+        "NSLocationWhenInUseUsageDescription": "AZV Motors uses your location to display nearby available vehicles, track rental vehicle locations in real-time, enable GPS navigation to vehicle pickup points, and ensure proper vehicle return at designated locations. Location is used only when the app is active.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "AZV Motors may use your location in the background to provide real-time vehicle tracking and send location-based notifications about your rental. You can change this permission at any time in Settings.",
         "ITSAppUsesNonExemptEncryption": false,
-        "UISupportsDocumentBrowser": true
+        "UISupportsDocumentBrowser": true,
+        "UILaunchStoryboardName": "LaunchScreen",
+        "UIViewControllerBasedStatusBarAppearance": false,
+        "UISupportedInterfaceOrientations": [
+          "UIInterfaceOrientationPortrait"
+        ],
+        "ITSAppAgeRating": {
+          "ParentalControls": false,
+          "AgeAssurance": false
+        }
       },
-      "bundleIdentifier": "com.example.azvMotor"
+      "bundleIdentifier": "kz.azv.motors",
+      "appleTeamId": "RJ8AZJLWMJ"
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/logo.png",
-        "backgroundColor": "#ffffff"
+        "backgroundColor": "#007AFF"
       },
+      "icon": "./assets/images/logo.png",
       "edgeToEdgeEnabled": true,
+      "notification": {
+        "icon": "./assets/images/logo.png",
+        "color": "#007AFF"
+      },
       "permissions": [
         "CAMERA",
-        "RECORD_AUDIO",
         "READ_MEDIA_IMAGES",
-        "READ_MEDIA_VIDEO",
         "ACCESS_FINE_LOCATION",
         "ACCESS_COARSE_LOCATION",
         "INTERNET",
         "VIBRATE",
-        "SYSTEM_ALERT_WINDOW"
+        "SYSTEM_ALERT_WINDOW",
+        "POST_NOTIFICATIONS",
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.READ_MEDIA_VISUAL_USER_SELECTED",
+        "android.permission.ACCESS_MEDIA_LOCATION",
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.READ_MEDIA_VIDEO",
+        "android.permission.READ_MEDIA_AUDIO"
+      ],
+      "blockedPermissions": [
+        "READ_MEDIA_VIDEO",
+        "READ_MEDIA_AUDIO",
+        "RECORD_AUDIO",
+        "READ_EXTERNAL_STORAGE",
+        "WRITE_EXTERNAL_STORAGE",
+        "ACCESS_MEDIA_LOCATION",
+        "READ_MEDIA_VISUAL_USER_SELECTED"
       ],
       "permissionsPolicy": {
-        "READ_MEDIA_IMAGES": "Приложение использует доступ к фотографиям для выбора изображений пользователем и загрузки их в профиль или для создания контента",
-        "READ_MEDIA_VIDEO": "Приложение использует доступ к видео для выбора видеофайлов пользователем и их обработки",
-        "CAMERA": "Приложение использует камеру для создания фотографий и видео пользователем",
-        "RECORD_AUDIO": "Приложение использует микрофон для записи звука при создании видео"
+        "CAMERA": {
+          "ru": "Приложение использует камеру для создания фотографий",
+          "en": "The app uses the camera to take photos of vehicles for rental documentation, user profile pictures, and damage reports. Photos are used to verify vehicle condition before and after rental periods."
+        },
+        "READ_MEDIA_IMAGES": {
+          "ru": "Приложение использует доступ к фотографиям для выбора изображений пользователем и загрузки их в профиль или для создания контента",
+          "en": "The app accesses photos to allow users to select images from their gallery for uploading to their profile, documenting vehicle condition, and creating rental-related content. This permission is essential for users to provide visual documentation."
+        },
+        "ACCESS_FINE_LOCATION": {
+          "ru": "Приложение использует точное местоположение для определения местонахождения автомобилей и навигации",
+          "en": "The app uses precise location to display nearby available vehicles, track rental vehicle locations in real-time, enable GPS navigation to vehicle pickup points, and ensure proper vehicle return at designated locations. Location data is used only during active app usage."
+        },
+        "ACCESS_COARSE_LOCATION": {
+          "ru": "Приложение использует приблизительное местоположение для показа доступных автомобилей в вашем районе",
+          "en": "The app uses approximate location as a fallback to show available vehicles in your area when precise location is unavailable. This helps users find rental vehicles near their current location."
+        },
+        "INTERNET": {
+          "ru": "Приложение требует доступ к интернету для связи с сервером и получения данных",
+          "en": "The app requires internet access to communicate with our servers, fetch real-time vehicle availability, process rental transactions, sync booking information, and enable push notifications. This is essential for the app's core functionality."
+        },
+        "VIBRATE": {
+          "ru": "Приложение использует вибрацию для уведомлений и обратной связи",
+          "en": "The app uses device vibration to provide haptic feedback for important notifications such as booking confirmations, rental start/end reminders, and critical alerts. This enhances user experience and ensures users don't miss important updates."
+        },
+        "SYSTEM_ALERT_WINDOW": {
+          "ru": "Приложение использует системные окна для отображения важных уведомлений",
+          "en": "The app uses overlay windows to display critical rental alerts and time-sensitive notifications (such as rental expiration warnings) that need immediate user attention, even when the app is in the background."
+        },
+        "POST_NOTIFICATIONS": {
+          "ru": "Приложение отправляет push-уведомления о статусе аренды, напоминаниях и важных обновлениях",
+          "en": "The app sends push notifications to keep users informed about their rental status, booking confirmations, vehicle availability, payment reminders, rental start/end times, and important service updates. Users can manage notification preferences in settings."
+        }
       },
       "package": "kz.azv.motors",
-      "versionCode": 21,
+      "versionCode": 35,
       "googleServicesFile": "./google-services.json",
       "minSdkVersion": 24,
       "targetSdkVersion": 35
@@ -70,23 +131,27 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Приложение использует камеру для создания фотографий",
-          "microphonePermission": "Приложение использует микрофон для записи видео"
+          "cameraPermission": "The app uses the camera to take photos of vehicles for rental documentation, user profile pictures, and damage reports. Photos are used to verify vehicle condition before and after rental periods."
         }
       ],
       [
         "expo-media-library",
         {
-          "photosPermission": "Приложение использует доступ к фотографиям для выбора изображений пользователем и загрузки их в профиль или для создания контента",
-          "savePhotosPermission": "Приложение сохраняет созданные пользователем фотографии в галерею",
-          "isAccessMediaLocationEnabled": true
+          "photosPermission": "The app accesses photos to allow users to select images from their gallery for uploading to their profile, documenting vehicle condition, and creating rental-related content.",
+          "savePhotosPermission": "The app saves user-created photos to the gallery for documentation purposes and easy access to rental-related images.",
+          "isAccessMediaLocationEnabled": true,
+          "videoPermission": false,
+          "audioPermission": false
         }
       ],
       [
         "expo-notifications",
         {
           "icon": "./assets/images/logo.png",
-          "color": "#ffffff"
+          "color": "#007AFF",
+          "sounds": ["./assets/sounds/notification.wav"],
+          "androidMode": "default",
+          "androidCollapsedTitle": "AZV Motors"
         }
       ]
     ],

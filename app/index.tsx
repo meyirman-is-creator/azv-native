@@ -1,4 +1,5 @@
 import AZVWebView from "@/components/AZVWebView";
+import { PrivacyPolicyWrapper } from "@/components/PrivacyPolicyWrapper";
 import React, { useState } from "react";
 import { Alert, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { FirebaseMessagingService } from "../services/FirebaseMessagingService";
@@ -137,6 +138,7 @@ export default function HomeScreen() {
         onLoadStart={handleLoadStart}
         onLoadEnd={handleLoadEnd}
       />
+      <PrivacyPolicyWrapper />
     </View>
   );
 }
