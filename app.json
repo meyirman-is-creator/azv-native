@@ -2,7 +2,7 @@
   "expo": {
     "name": "AZV Motors",
     "slug": "azv-react",
-    "version": "3.0.24",
+    "version": "3.0.25",
     "orientation": "default",
     "icon": "./assets/images/logo.png",
     "scheme": "azvreact",
@@ -16,7 +16,7 @@
         "NSCameraUsageDescription": "AZV Motors uses the camera to take photos of vehicles for rental documentation, user profile pictures, and damage reports. Photos are used to verify vehicle condition before and after rental periods.",
         "NSPhotoLibraryUsageDescription": "AZV Motors accesses your photo library to allow you to select images for uploading to your profile, documenting vehicle condition, and creating rental-related content. This permission is essential for providing visual documentation.",
         "NSPhotoLibraryAddUsageDescription": "AZV Motors saves user-created photos to your gallery for documentation purposes and easy access to rental-related images.",
-        "NSLocationWhenInUseUsageDescription": "AZV Motors uses your location to display nearby available vehicles, track rental vehicle locations in real-time, enable GPS navigation to vehicle pickup points, and ensure proper vehicle return at designated locations. Location is used only when the app is active.",
+        "NSLocationWhenInUseUsageDescription": "AZV Motors uses your location to:\n• Display nearby available vehicles\n• Navigate to vehicle pickup points\n• Track rented vehicle locations in real-time\n• Confirm vehicle return at designated locations\n• Send rental expiration reminders\n\nYour location is only used while the app is active and helps make the rental process convenient and secure.",
         "NSLocationAlwaysAndWhenInUseUsageDescription": "AZV Motors may use your location in the background to provide real-time vehicle tracking and send location-based notifications about your rental. You can change this permission at any time in Settings.",
         "ITSAppUsesNonExemptEncryption": false,
         "UISupportsDocumentBrowser": true,
@@ -82,12 +82,12 @@
           "en": "The app accesses photos to allow users to select images from their gallery for uploading to their profile, documenting vehicle condition, and creating rental-related content. This permission is essential for users to provide visual documentation."
         },
         "ACCESS_FINE_LOCATION": {
-          "ru": "Приложение использует точное местоположение для определения местонахождения автомобилей и навигации",
-          "en": "The app uses precise location to display nearby available vehicles, track rental vehicle locations in real-time, enable GPS navigation to vehicle pickup points, and ensure proper vehicle return at designated locations. Location data is used only during active app usage."
+          "ru": "AZV Motors использует ваше местоположение для:\n• Показа доступных автомобилей рядом\n• Навигации к точкам выдачи автомобилей\n• Отслеживания местоположения арендованных автомобилей в реальном времени\n• Подтверждения возврата автомобиля в указанных местах\n• Отправки напоминаний об истечении срока аренды\n\nВаше местоположение используется только при активном приложении и помогает сделать процесс аренды удобным и безопасным.",
+          "en": "AZV Motors uses your location to:\n• Display nearby available vehicles\n• Navigate to vehicle pickup points\n• Track rented vehicle locations in real-time\n• Confirm vehicle return at designated locations\n• Send rental expiration reminders\n\nYour location is only used while the app is active and helps make the rental process convenient and secure."
         },
         "ACCESS_COARSE_LOCATION": {
-          "ru": "Приложение использует приблизительное местоположение для показа доступных автомобилей в вашем районе",
-          "en": "The app uses approximate location as a fallback to show available vehicles in your area when precise location is unavailable. This helps users find rental vehicles near their current location."
+          "ru": "AZV Motors использует приблизительное местоположение для показа доступных автомобилей в вашем районе, когда точное местоположение недоступно. Это помогает найти автомобили рядом с вашим текущим местоположением.",
+          "en": "AZV Motors uses approximate location to show available vehicles in your area when precise location is unavailable. This helps you find rental vehicles near your current location."
         },
         "INTERNET": {
           "ru": "Приложение требует доступ к интернету для связи с сервером и получения данных",
@@ -107,7 +107,7 @@
         }
       },
       "package": "kz.azv.motors",
-      "versionCode": 35,
+      "versionCode": 36,
       "googleServicesFile": "./google-services.json",
       "minSdkVersion": 24,
       "targetSdkVersion": 35
