@@ -92,8 +92,8 @@ android {
         applicationId 'kz.azv.motors'
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 32
-        versionName "3.0.23"
+        versionCode 41
+        versionName "3.0.30"
     }
     signingConfigs {
         debug {

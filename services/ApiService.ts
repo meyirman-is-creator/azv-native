@@ -1,5 +1,6 @@
 import axios, { AxiosResponse } from "axios";
 import { AppConstants } from "../constants/AppConstants";
+import { getDeviceInfo, DeviceInfo } from "../utils/deviceInfo";
 
 export interface ApiResponse<T = any> {
   success: boolean;
@@ -66,7 +67,7 @@ export class ApiService {
   }
 
   /**
-   * Save FCM token to backend with access token
+   * Save FCM token to backend with access token and device info
    */
   public async saveTokenToBackend(
     fcmToken: string,
@@ -79,9 +80,36 @@ export class ApiService {
       console.log("   Endpoint:", AppConstants.saveTokenEndpoint);
       console.log("   Base URL:", AppConstants.apiBaseUrl);
 
+      // Получаем информацию об устройстве
+      const deviceInfo = await getDeviceInfo();
+      console.log("📲 [DEVICE_INFO] Collected device info:", {
+        platform: deviceInfo.platform,
+        model: deviceInfo.model,
+        os_version: deviceInfo.os_version,
+        app_version: deviceInfo.app_version,
+        app_type: deviceInfo.app_type,
+        has_location: !!(deviceInfo.last_lat && deviceInfo.last_lng),
+      });
+
+      // Формируем payload с полной информацией
+      const payload = {
+        fcm_token: fcmToken,
+        device_id: deviceInfo.device_id,
+        platform: deviceInfo.platform,
+        model: deviceInfo.model,
+        os_version: deviceInfo.os_version,
+        app_version: deviceInfo.app_version,
+        app_type: deviceInfo.app_type,
+        last_ip: deviceInfo.last_ip,
+        last_lat: deviceInfo.last_lat,
+        last_lng: deviceInfo.last_lng,
+      };
+
+      console.log("📤 [SAVE_TOKEN] Sending payload:", payload);
+
       const response: AxiosResponse = await this.axiosInstance.post(
         AppConstants.saveTokenEndpoint,
-        { fcm_token: fcmToken },
+        payload,
         {
           headers: {
             Authorization: `Bearer ${accessToken}`,
@@ -94,7 +122,7 @@ export class ApiService {
       console.log("   Data:", JSON.stringify(response.data, null, 2));
 
       if (response.status === 200 || response.status === 201) {
-        console.log("✅ [SAVE_TOKEN] Token successfully sent to backend");
+        console.log("✅ [SAVE_TOKEN] Token and device info successfully sent to backend");
         return true;
       } else {
         console.log("❌ [SAVE_TOKEN] Unexpected status code:", response.status);
@@ -170,6 +198,28 @@ export class ApiService {
   }
 
   /**
+   * Get request without authentication (for public endpoints)
+   */
+  public async getWithoutAuth<T = any>(
+    endpoint: string
+  ): Promise<ApiResponse<T>> {
+    try {
+      const response = await this.axiosInstance.get<T>(endpoint);
+      return {
+        success: true,
+        data: response.data,
+      };
+    } catch (error: any) {
+      console.error(`Error making GET request to ${endpoint}:`, error);
+      return {
+        success: false,
+        error:
+          error.response?.data?.message || error.message || "Unknown error",
+      };
+    }
+  }
+
+  /**
    * Post request with authentication
    */
   public async post<T = any>(
@@ -204,6 +254,119 @@ export class ApiService {
     accessToken: string
   ): Promise<ApiResponse<T>> {
     return this.makeAuthenticatedRequest<T>(endpoint, "DELETE", accessToken);
+  }
+
+  /**
+   * Track car view - send notification when user viewed car and exited app
+   */
+  public async trackCarView(
+    carId: string | number,
+    accessToken: string,
+    userLatitude?: number,
+    userLongitude?: number
+  ): Promise<ApiResponse> {
+    try {
+      console.log("📱 [TRACK_CAR_VIEW] Starting track-view request", {
+        carId,
+        hasLocation: !!(userLatitude && userLongitude),
+      });
+
+      const endpoint = `/vehicles/track-view/${carId}`;
+      const params = new URLSearchParams();
+      
+      if (userLatitude !== undefined) {
+        params.append("user_latitude", userLatitude.toString());
+      }
+      if (userLongitude !== undefined) {
+        params.append("user_longitude", userLongitude.toString());
+      }
+
+      const url = params.toString() 
+        ? `${endpoint}?${params.toString()}`
+        : endpoint;
+
+      const response = await this.makeAuthenticatedRequest(
+        url,
+        "POST",
+        accessToken
+      );
+
+      if (response.success) {
+        console.log("✅ [TRACK_CAR_VIEW] Car view tracked successfully");
+      } else {
+        console.error("❌ [TRACK_CAR_VIEW] Failed to track car view:", response.error);
+      }
+
+      return response;
+    } catch (error: any) {
+      console.error("❌ [TRACK_CAR_VIEW] Error tracking car view:", error);
+      return {
+        success: false,
+        error: error.message || "Unknown error",
+      };
+    }
+  }
+
+  /**
+   * Track app start - notify backend when user starts the application
+   */
+  public async trackAppStart(accessToken: string): Promise<ApiResponse> {
+    try {
+      console.log("📱 [TRACK_APP_START] Starting app-start request");
+
+      const endpoint = `/vehicles/app-start`;
+
+      const response = await this.makeAuthenticatedRequest(
+        endpoint,
+        "POST",
+        accessToken
+      );
+
+      if (response.success) {
+        console.log("✅ [TRACK_APP_START] App start tracked successfully");
+      } else {
+        console.error("❌ [TRACK_APP_START] Failed to track app start:", response.error);
+      }
+
+      return response;
+    } catch (error: any) {
+      console.error("❌ [TRACK_APP_START] Error tracking app start:", error);
+      return {
+        success: false,
+        error: error.message || "Unknown error",
+      };
+    }
+  }
+
+  /**
+   * Track app exit - notify backend when user exits the application
+   */
+  public async trackAppExit(accessToken: string): Promise<ApiResponse> {
+    try {
+      console.log("📱 [TRACK_APP_EXIT] Starting app-exit request");
+
+      const endpoint = `/vehicles/app-exit`;
+
+      const response = await this.makeAuthenticatedRequest(
+        endpoint,
+        "POST",
+        accessToken
+      );
+
+      if (response.success) {
+        console.log("✅ [TRACK_APP_EXIT] App exit tracked successfully");
+      } else {
+        console.error("❌ [TRACK_APP_EXIT] Failed to track app exit:", response.error);
+      }
+
+      return response;
+    } catch (error: any) {
+      console.error("❌ [TRACK_APP_EXIT] Error tracking app exit:", error);
+      return {
+        success: false,
+        error: error.message || "Unknown error",
+      };
+    }
   }
 
   /**

@@ -171,6 +171,12 @@ export class WebViewService {
         case "paymentError":
           await this.handlePaymentError(parsedMessage.data);
           break;
+        case "lastCarId":
+          await this.handleLastCarId(parsedMessage.data);
+          break;
+        case "clearLastCarId":
+          await this.handleClearLastCarId(parsedMessage.data);
+          break;
         default:
           console.warn("Unknown action:", parsedMessage.action);
       }
@@ -449,13 +455,36 @@ export class WebViewService {
         return;
       }
 
+      // Проверить, изменился ли access token (смена аккаунта)
+      const previousAccessToken = await AsyncStorage.getItem("access_token");
+      const isNewAccount = previousAccessToken && previousAccessToken !== data;
+      const isFirstLogin = !previousAccessToken;
+
       // Store the access token for later use
       await AsyncStorage.setItem("access_token", data);
       console.log("✅ Access token stored successfully");
       
-      // После сохранения access token, попытаться синхронизировать FCM токен
-      // Это важно при перезаходе в приложение, когда access token получается заново
-      this.syncFCMTokenAfterAccessToken();
+      // Отправить запрос app-start при первом входе или смене аккаунта
+      if (isFirstLogin || isNewAccount) {
+        try {
+          const { ApiService } = await import("./ApiService");
+          const apiService = ApiService.getInstance();
+          await apiService.trackAppStart(data);
+        } catch (error) {
+          console.error("❌ [WEBVIEW] Error tracking app start:", error);
+        }
+      }
+      
+      // Отправить FCM токен только при смене аккаунта или первом входе
+      if (!previousAccessToken) {
+        console.log("🆕 [WEBVIEW] Первый вход в аккаунт, синхронизируем FCM токен...");
+        this.syncFCMTokenAfterAccessToken();
+      } else if (isNewAccount) {
+        console.log("🔄 [WEBVIEW] Обнаружена смена аккаунта, синхронизируем FCM токен...");
+        this.syncFCMTokenAfterAccessToken();
+      } else {
+        console.log("✅ [WEBVIEW] Access token не изменился, синхронизация не требуется");
+      }
     } catch (error) {
       console.error("Error handling access token:", error);
     }
@@ -834,6 +863,140 @@ export class WebViewService {
       
     } catch (error) {
       console.error("❌ Error handling payment error:", error);
+    }
+  }
+
+  /**
+   * Handle last car ID from WebView localStorage
+   */
+  private async handleLastCarId(data: string | null): Promise<void> {
+    try {
+      console.log("📱 [WEBVIEW] Last car ID received from WebView:", data);
+      // Store last car ID for tracking service
+      if (data && data !== "null" && data !== "undefined") {
+        await AsyncStorage.setItem("last_car_id", data);
+        console.log("✅ [WEBVIEW] Last car ID stored:", data);
+      }
+    } catch (error) {
+      console.error("❌ Error handling last car ID:", error);
+    }
+  }
+
+  /**
+   * Clear last car ID from WebView localStorage and AsyncStorage
+   */
+  public async clearLastCarId(): Promise<void> {
+    try {
+      console.log("📱 [WEBVIEW] Starting clear last_car_id process");
+
+      // First, clear from AsyncStorage
+      await AsyncStorage.removeItem("last_car_id");
+      console.log("✅ [WEBVIEW] Cleared last_car_id from AsyncStorage");
+
+      if (!this.webViewRef) {
+        console.warn("📱 [WEBVIEW] WebView reference is not available, only cleared AsyncStorage");
+        return;
+      }
+
+      console.log("📱 [WEBVIEW] Injecting script to clear last_car_id from WebView localStorage");
+
+      // Inject JavaScript to clear from WebView localStorage
+      const script = `
+        (function() {
+          try {
+            if (typeof localStorage !== 'undefined') {
+              localStorage.removeItem('last_car_id');
+              console.log('✅ [WEBVIEW] Cleared last_car_id from localStorage');
+              
+              // Send confirmation message back
+              if (window.ReactNativeWebView) {
+                window.ReactNativeWebView.postMessage(JSON.stringify({
+                  action: 'clearLastCarId',
+                  data: null
+                }));
+              }
+            } else {
+              console.warn('⚠️ [WEBVIEW] localStorage is not available');
+            }
+          } catch (e) {
+            console.error('❌ [WEBVIEW] Error clearing last_car_id from localStorage:', e);
+          }
+        })();
+        true; // Required for iOS
+      `;
+
+      this.webViewRef.injectJavaScript(script);
+      console.log("✅ [WEBVIEW] Script injected to clear last_car_id from localStorage");
+    } catch (error) {
+      console.error("❌ [WEBVIEW] Error clearing last car ID:", error);
+    }
+  }
+
+  /**
+   * Handle clear last car ID from WebView localStorage
+   */
+  private async handleClearLastCarId(data: any): Promise<void> {
+    try {
+      console.log("📱 [WEBVIEW] Clear last car ID confirmed from WebView");
+      // Also clear from AsyncStorage
+      await AsyncStorage.removeItem("last_car_id");
+      console.log("✅ [WEBVIEW] Last car ID cleared from AsyncStorage");
+    } catch (error) {
+      console.error("❌ Error handling clear last car ID:", error);
+    }
+  }
+
+  /**
+   * Get last car ID from WebView localStorage
+   */
+  public async getLastCarId(): Promise<string | null> {
+    try {
+      // First try to get from AsyncStorage
+      const storedCarId = await AsyncStorage.getItem("last_car_id");
+      if (storedCarId) {
+        console.log("📱 [WEBVIEW] Using stored last car ID:", storedCarId);
+        return storedCarId;
+      }
+
+      if (!this.webViewRef) {
+        console.warn("📱 [WEBVIEW] WebView reference is not available");
+        return null;
+      }
+
+      console.log("📱 [WEBVIEW] Requesting last car ID from WebView localStorage");
+
+      return new Promise((resolve) => {
+        const script = `
+          (function() {
+            try {
+              const lastCarId = localStorage.getItem('last_car_id');
+              console.log('📱 [WEBVIEW] Retrieved last_car_id from localStorage:', lastCarId);
+              window.ReactNativeWebView.postMessage(JSON.stringify({
+                action: 'lastCarId',
+                data: lastCarId
+              }));
+            } catch (e) {
+              console.error('📱 [WEBVIEW] Error getting last_car_id:', e);
+              window.ReactNativeWebView.postMessage(JSON.stringify({
+                action: 'lastCarId',
+                data: null
+              }));
+            }
+          })();
+        `;
+
+        if (this.webViewRef) {
+          this.webViewRef.injectJavaScript(script);
+        }
+        
+        // Resolve after timeout
+        setTimeout(() => {
+          resolve(null);
+        }, 1000);
+      });
+    } catch (error) {
+      console.error("📱 [WEBVIEW] Error getting last car ID:", error);
+      return null;
     }
   }
 

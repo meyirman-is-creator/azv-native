@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
     Image,
     Linking,
@@ -11,12 +11,6 @@ import {
     View,
 } from 'react-native';
 
-interface CarModel {
-  id: string;
-  name: string;
-  instructions: string[];
-}
-
 interface ManualCarLockScreenProps {
   onBack?: () => void;
 }
@@ -24,106 +18,13 @@ interface ManualCarLockScreenProps {
 export const ManualCarLockScreen: React.FC<ManualCarLockScreenProps> = ({
   onBack,
 }) => {
-  const [expandedModels, setExpandedModels] = useState<string[]>(['hyundai-accent']);
-
-  const carModels: CarModel[] = [
-    {
-      id: 'hyundai-accent',
-      name: 'Hyundai Accent',
-      instructions: [
-        '1. Заглушить двигатель.',
-        '2. Перевести селектор АКПП в положение P.',
-        '3. Открыть водительскую дверь и выйти из машины.',
-        '4. Перевести флажок блокировки замка водительской двери в закрытое положение, закрыть водительскую дверь и убедиться, что замок двери заперт.',
-        '5. Проделать аналогичную операцию с замками остальных дверей.',
-      ],
-    },
-    {
-      id: 'hyundai-elantra',
-      name: 'Hyundai Elantra',
-      instructions: [
-        '1. Заглушить двигатель.',
-        '2. Перевести селектор АКПП в положение P.',
-        '3. Открыть водительскую дверь и выйти из машины.',
-        '4. Перевести флажок блокировки замка водительской двери в закрытое положение, закрыть водительскую дверь и убедиться, что замок двери заперт.',
-        '5. Проделать аналогичную операцию с замками остальных дверей.',
-      ],
-    },
-    {
-      id: 'hyundai-sonata',
-      name: 'Hyundai Sonata',
-      instructions: [
-        '1. Заглушить двигатель.',
-        '2. Перевести селектор АКПП в положение P.',
-        '3. Открыть водительскую дверь и выйти из машины.',
-        '4. Перевести флажок блокировки замка водительской двери в закрытое положение, закрыть водительскую дверь и убедиться, что замок двери заперт.',
-        '5. Проделать аналогичную операцию с замками остальных дверей.',
-      ],
-    },
-    {
-      id: 'kia-rio-x-line',
-      name: 'Kia-Rio X-Line',
-      instructions: [
-        '1. Заглушить двигатель.',
-        '2. Перевести селектор АКПП в положение P.',
-        '3. Открыть водительскую дверь и выйти из машины.',
-        '4. Перевести флажок блокировки замка водительской двери в закрытое положение, закрыть водительскую дверь и убедиться, что замок двери заперт.',
-        '5. Проделать аналогичную операцию с замками остальных дверей.',
-      ],
-    },
-    {
-      id: 'nissan-qashqai',
-      name: 'Nissan Qashqai',
-      instructions: [
-        '1. Заглушить двигатель.',
-        '2. Перевести селектор АКПП в положение P.',
-        '3. Открыть водительскую дверь и выйти из машины.',
-        '4. Перевести флажок блокировки замка водительской двери в закрытое положение, закрыть водительскую дверь и убедиться, что замок двери заперт.',
-        '5. Проделать аналогичную операцию с замками остальных дверей.',
-      ],
-    },
-    {
-      id: 'omoda-c5',
-      name: 'Omoda C5',
-      instructions: [
-        '1. Заглушить двигатель.',
-        '2. Перевести селектор АКПП в положение P.',
-        '3. Открыть водительскую дверь и выйти из машины.',
-        '4. Перевести флажок блокировки замка водительской двери в закрытое положение, закрыть водительскую дверь и убедиться, что замок двери заперт.',
-        '5. Проделать аналогичную операцию с замками остальных дверей.',
-      ],
-    },
-    {
-      id: 'toyota-camry',
-      name: 'Toyota Camry',
-      instructions: [
-        '1. Заглушить двигатель.',
-        '2. Перевести селектор АКПП в положение P.',
-        '3. Открыть водительскую дверь и выйти из машины.',
-        '4. Перевести флажок блокировки замка водительской двери в закрытое положение, закрыть водительскую дверь и убедиться, что замок двери заперт.',
-        '5. Проделать аналогичную операцию с замками остальных дверей.',
-      ],
-    },
-    {
-      id: 'vw-polo',
-      name: 'VW Polo',
-      instructions: [
-        '1. Заглушить двигатель.',
-        '2. Перевести селектор АКПП в положение P.',
-        '3. Открыть водительскую дверь и выйти из машины.',
-        '4. Перевести флажок блокировки замка водительской двери в закрытое положение, закрыть водительскую дверь и убедиться, что замок двери заперт.',
-        '5. Проделать аналогичную операцию с замками остальных дверей.',
-      ],
-    },
+  const instructions = [
+    '1. Заглушить двигатель.',
+    '2. Перевести селектор АКПП в положение P.',
+    '3. Открыть водительскую дверь и выйти из машины.',
+    '4. Перевести флажок блокировки замка водительской двери в закрытое положение, закрыть водительскую дверь и убедиться, что замок двери заперт.',
+    '5. Проделать аналогичную операцию с замками остальных дверей.',
   ];
-
-  const toggleModel = (modelId: string) => {
-    setExpandedModels(prev => 
-      prev.includes(modelId) 
-        ? prev.filter(id => id !== modelId)
-        : [...prev, modelId]
-    );
-  };
 
   const handleEmailSupport = () => {
     const email = 'team@azvmotors.kz';
@@ -157,32 +58,14 @@ export const ManualCarLockScreen: React.FC<ManualCarLockScreenProps> = ({
       <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
         <Text style={styles.title}>Как закрыть автомобиль вручную?</Text>
 
-        {/* Car Models List */}
-        {carModels.map((model) => {
-          const isExpanded = expandedModels.includes(model.id);
-          
-          return (
-            <View key={model.id} style={styles.modelContainer}>
-              <TouchableOpacity
-                style={styles.modelHeader}
-                onPress={() => toggleModel(model.id)}
-                activeOpacity={0.7}
-              >
-                <Text style={styles.modelName}>▼ {model.name}</Text>
-              </TouchableOpacity>
-              
-              {isExpanded && (
-                <View style={styles.instructionsContainer}>
-                  {model.instructions.map((instruction, index) => (
-                    <Text key={index} style={styles.instructionText}>
-                      {instruction}
-                    </Text>
-                  ))}
-                </View>
-              )}
-            </View>
-          );
-        })}
+        {/* Instructions */}
+        <View style={styles.instructionsContainer}>
+          {instructions.map((instruction, index) => (
+            <Text key={index} style={styles.instructionText}>
+              {instruction}
+            </Text>
+          ))}
+        </View>
 
         {/* Email Support Section */}
         <View style={styles.supportSection}>
@@ -251,32 +134,21 @@ const styles = StyleSheet.create({
     fontSize: 24,
     fontWeight: 'bold',
     color: '#000000',
-    marginBottom: 30,
+    marginBottom: 20,
     lineHeight: 32,
   },
-  modelContainer: {
-    marginBottom: 10,
-  },
-  modelHeader: {
-    paddingVertical: 15,
-    borderBottomWidth: 1,
-    borderBottomColor: '#E5E5E5',
-  },
-  modelName: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#000000',
-  },
   instructionsContainer: {
-    paddingVertical: 15,
-    paddingLeft: 20,
+    paddingVertical: 20,
+    paddingHorizontal: 16,
     backgroundColor: '#F8F9FA',
+    borderRadius: 12,
+    marginBottom: 20,
   },
   instructionText: {
-    fontSize: 14,
+    fontSize: 16,
     color: '#333333',
-    lineHeight: 20,
-    marginBottom: 8,
+    lineHeight: 24,
+    marginBottom: 12,
   },
   supportSection: {
     marginTop: 30,

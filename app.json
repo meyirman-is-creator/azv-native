@@ -2,7 +2,7 @@
   "expo": {
     "name": "AZV Motors",
     "slug": "azv-react",
-    "version": "3.0.25",
+    "version": "3.0.30",
     "orientation": "default",
     "icon": "./assets/images/logo.png",
     "scheme": "azvreact",
@@ -13,25 +13,37 @@
       "supportsTablet": true,
       "requireFullScreen": false,
       "infoPlist": {
-        "NSCameraUsageDescription": "AZV Motors uses the camera to take photos of vehicles for rental documentation, user profile pictures, and damage reports. Photos are used to verify vehicle condition before and after rental periods.",
-        "NSPhotoLibraryUsageDescription": "AZV Motors accesses your photo library to allow you to select images for uploading to your profile, documenting vehicle condition, and creating rental-related content. This permission is essential for providing visual documentation.",
-        "NSPhotoLibraryAddUsageDescription": "AZV Motors saves user-created photos to your gallery for documentation purposes and easy access to rental-related images.",
-        "NSLocationWhenInUseUsageDescription": "AZV Motors uses your location to:\n• Display nearby available vehicles\n• Navigate to vehicle pickup points\n• Track rented vehicle locations in real-time\n• Confirm vehicle return at designated locations\n• Send rental expiration reminders\n\nYour location is only used while the app is active and helps make the rental process convenient and secure.",
-        "NSLocationAlwaysAndWhenInUseUsageDescription": "AZV Motors may use your location in the background to provide real-time vehicle tracking and send location-based notifications about your rental. You can change this permission at any time in Settings.",
+        "CFBundleDisplayName": "AZV Motors",
         "ITSAppUsesNonExemptEncryption": false,
         "UISupportsDocumentBrowser": true,
         "UILaunchStoryboardName": "LaunchScreen",
         "UIViewControllerBasedStatusBarAppearance": false,
         "UISupportedInterfaceOrientations": [
-          "UIInterfaceOrientationPortrait"
+          "UIInterfaceOrientationPortrait",
+          "UIInterfaceOrientationPortraitUpsideDown"
+        ],
+        "UISupportedInterfaceOrientations~ipad": [
+          "UIInterfaceOrientationPortrait",
+          "UIInterfaceOrientationPortraitUpsideDown",
+          "UIInterfaceOrientationLandscapeLeft",
+          "UIInterfaceOrientationLandscapeRight"
         ],
         "ITSAppAgeRating": {
           "ParentalControls": false,
           "AgeAssurance": false
-        }
+        },
+        "NSCameraUsageDescription": "AZV Motors использует камеру для фотографирования автомобилей при аренде: документирования состояния до и после аренды, фиксации повреждений.",
+        "NSPhotoLibraryUsageDescription": "Доступ к галерее нужен для выбора фотографий профиля и документации состояния автомобиля.",
+        "NSPhotoLibraryAddUsageDescription": "Сохранение фотографий в галерею для документации аренды и удобного доступа.",
+        "NSLocationWhenInUseUsageDescription": "AZV Motors - сервис аренды автомобилей. Геолокация нужна для: поиска автомобилей рядом, навигации к точкам выдачи, проверки местоположения во время аренды, подтверждения возврата в указанных местах.",
+        "NSLocationAlwaysUsageDescription": "Фоновая геолокация нужна для безопасности: отслеживание автомобиля во время аренды (защита от кражи), автоматическое определение возврата, экстренные уведомления.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "Геолокация нужна для работы сервиса аренды: поиск авто рядом, навигация, отслеживание во время аренды для безопасности, подтверждение возврата."
       },
-      "bundleIdentifier": "kz.azv.motors",
-      "appleTeamId": "RJ8AZJLWMJ"
+      "bundleIdentifier": "com.example.azvMotor",
+      "appleTeamId": "RJ8AZJLWMJ",
+      "config": {
+        "usesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -46,24 +58,15 @@
       },
       "permissions": [
         "CAMERA",
-        "READ_MEDIA_IMAGES",
         "ACCESS_FINE_LOCATION",
         "ACCESS_COARSE_LOCATION",
         "INTERNET",
         "VIBRATE",
         "SYSTEM_ALERT_WINDOW",
-        "POST_NOTIFICATIONS",
-        "android.permission.CAMERA",
-        "android.permission.RECORD_AUDIO",
-        "android.permission.READ_EXTERNAL_STORAGE",
-        "android.permission.WRITE_EXTERNAL_STORAGE",
-        "android.permission.READ_MEDIA_VISUAL_USER_SELECTED",
-        "android.permission.ACCESS_MEDIA_LOCATION",
-        "android.permission.READ_MEDIA_IMAGES",
-        "android.permission.READ_MEDIA_VIDEO",
-        "android.permission.READ_MEDIA_AUDIO"
+        "POST_NOTIFICATIONS"
       ],
       "blockedPermissions": [
+        "READ_MEDIA_IMAGES",
         "READ_MEDIA_VIDEO",
         "READ_MEDIA_AUDIO",
         "RECORD_AUDIO",
@@ -74,40 +77,50 @@
       ],
       "permissionsPolicy": {
         "CAMERA": {
-          "ru": "Приложение использует камеру для создания фотографий",
-          "en": "The app uses the camera to take photos of vehicles for rental documentation, user profile pictures, and damage reports. Photos are used to verify vehicle condition before and after rental periods."
-        },
-        "READ_MEDIA_IMAGES": {
-          "ru": "Приложение использует доступ к фотографиям для выбора изображений пользователем и загрузки их в профиль или для создания контента",
-          "en": "The app accesses photos to allow users to select images from their gallery for uploading to their profile, documenting vehicle condition, and creating rental-related content. This permission is essential for users to provide visual documentation."
+          "en": "The app uses the camera to photograph vehicles during rental: documenting vehicle condition before, during and after rental, recording damages and creating reports. This is a core feature of the car rental service.",
+          "ru": "Приложение использует камеру для фотографирования автомобилей при аренде: документирования состояния автомобиля до, во время и после аренды, фиксации повреждений и создания отчетов.",
+          "kk": "Қолданба жалға алу кезінде көліктерді фотографиялау үшін камераны пайдаланады: жалға алудан бұрын, кезінде және кейін көліктің жай-күйін құжаттау, зақымдарды тіркеу және есептер жасау үшін.",
+          "zh": "应用程序使用相机拍摄租赁期间的车辆照片：记录租赁前、期间和之后的车辆状况，记录损坏情况并创建报告。"
         },
         "ACCESS_FINE_LOCATION": {
+          "en": "AZV Motors uses your location to:\n• Display nearby available vehicles\n• Navigate to vehicle pickup points\n• Track rented vehicle locations in real-time\n• Confirm vehicle return at designated locations\n• Send rental expiration reminders\n\nYour location is only used while the app is active and helps make the rental process convenient and secure.",
           "ru": "AZV Motors использует ваше местоположение для:\n• Показа доступных автомобилей рядом\n• Навигации к точкам выдачи автомобилей\n• Отслеживания местоположения арендованных автомобилей в реальном времени\n• Подтверждения возврата автомобиля в указанных местах\n• Отправки напоминаний об истечении срока аренды\n\nВаше местоположение используется только при активном приложении и помогает сделать процесс аренды удобным и безопасным.",
-          "en": "AZV Motors uses your location to:\n• Display nearby available vehicles\n• Navigate to vehicle pickup points\n• Track rented vehicle locations in real-time\n• Confirm vehicle return at designated locations\n• Send rental expiration reminders\n\nYour location is only used while the app is active and helps make the rental process convenient and secure."
+          "kk": "AZV Motors сіздің орныңызды мыналар үшін пайдаланады:\n• Жақын маңдағы қолжетімді көліктерді көрсету\n• Көлік алу нүктелеріне навигация\n• Жалға алынған көліктердің орнын нақты уақыт режімінде қадағалау\n• Белгіленген орындарда көліктің қайтарылғанын растау\n• Жалға алу мерзімінің аяқталуы туралы еске салғыштар жіберу\n\nСіздің орныңыз тек қолданба белсенді кезде пайдаланылады және жалға алу процесін ыңғайлы және қауіпсіз етуге көмектеседі.",
+          "zh": "AZV Motors 使用您的位置：\n• 显示附近的可用车辆\n• 导航到车辆取车点\n• 实时跟踪租赁车辆位置\n• 确认在指定地点还车\n• 发送租赁到期提醒\n\n您的位置仅在应用活动时使用，有助于使租赁过程便捷和安全。"
         },
         "ACCESS_COARSE_LOCATION": {
+          "en": "AZV Motors uses approximate location to show available vehicles in your area when precise location is unavailable. This helps you find rental vehicles near your current location.",
           "ru": "AZV Motors использует приблизительное местоположение для показа доступных автомобилей в вашем районе, когда точное местоположение недоступно. Это помогает найти автомобили рядом с вашим текущим местоположением.",
-          "en": "AZV Motors uses approximate location to show available vehicles in your area when precise location is unavailable. This helps you find rental vehicles near your current location."
+          "kk": "AZV Motors дәл орын қолжетімді болмаған кезде сіздің аймағыңыздағы қолжетімді көліктерді көрсету үшін жуық орынды пайдаланады. Бұл ағымдағы орныңызға жақын жалға алынатын көліктерді табуға көмектеседі.",
+          "zh": "当精确位置不可用时，AZV Motors 使用大致位置显示您所在地区的可用车辆。这有助于您找到当前位置附近的租赁车辆。"
         },
         "INTERNET": {
-          "ru": "Приложение требует доступ к интернету для связи с сервером и получения данных",
-          "en": "The app requires internet access to communicate with our servers, fetch real-time vehicle availability, process rental transactions, sync booking information, and enable push notifications. This is essential for the app's core functionality."
+          "en": "The app requires internet access to communicate with our servers, fetch real-time vehicle availability, process rental transactions, sync booking information, and enable push notifications. This is essential for the app's core functionality.",
+          "ru": "Приложение требует доступ к интернету для связи с сервером, получения данных о доступности автомобилей в реальном времени, обработки транзакций аренды, синхронизации информации о бронировании и включения push-уведомлений. Это необходимо для основной функциональности приложения.",
+          "kk": "Қолданба серверлермен байланысу, көліктердің нақты уақыттағы қолжетімділігін алу, жалға алу транзакцияларын өңдеу, брондау ақпаратын синхрондау және push-хабарландыруларды қосу үшін интернетке қол жеткізуді талап етеді. Бұл қолданбаның негізгі функционалдығы үшін өте маңызды.",
+          "zh": "应用需要互联网访问权限以与我们的服务器通信，获取实时车辆可用性，处理租赁交易，同步预订信息并启用推送通知。这对于应用的核心功能至关重要。"
         },
         "VIBRATE": {
-          "ru": "Приложение использует вибрацию для уведомлений и обратной связи",
-          "en": "The app uses device vibration to provide haptic feedback for important notifications such as booking confirmations, rental start/end reminders, and critical alerts. This enhances user experience and ensures users don't miss important updates."
+          "en": "The app uses device vibration to provide haptic feedback for important notifications such as booking confirmations, rental start/end reminders, and critical alerts. This enhances user experience and ensures users don't miss important updates.",
+          "ru": "Приложение использует вибрацию устройства для тактильной обратной связи при важных уведомлениях, таких как подтверждение бронирования, напоминания о начале/окончании аренды и критические оповещения. Это улучшает пользовательский опыт и гарантирует, что пользователи не пропустят важные обновления.",
+          "kk": "Қолданба брондауды растау, жалға алудың басталуы/аяқталуы туралы еске салғыштар және маңызды ескертулер сияқты маңызды хабарландырулар үшін тактильді кері байланыс беру үшін құрылғы діріліін пайдаланады. Бұл пайдаланушы тәжірибесін жақсартады және пайдаланушылардың маңызды жаңартуларды өткізіп алмауын қамтамасыз етеді.",
+          "zh": "应用使用设备振动为重要通知（如预订确认、租赁开始/结束提醒和关键警报）提供触觉反馈。这增强了用户体验并确保用户不会错过重要更新。"
         },
         "SYSTEM_ALERT_WINDOW": {
-          "ru": "Приложение использует системные окна для отображения важных уведомлений",
-          "en": "The app uses overlay windows to display critical rental alerts and time-sensitive notifications (such as rental expiration warnings) that need immediate user attention, even when the app is in the background."
+          "en": "The app uses overlay windows to display critical rental alerts and time-sensitive notifications (such as rental expiration warnings) that need immediate user attention, even when the app is in the background.",
+          "ru": "Приложение использует наложенные окна для отображения критических оповещений об аренде и срочных уведомлений (таких как предупреждения об истечении срока аренды), которые требуют немедленного внимания пользователя, даже когда приложение работает в фоновом режиме.",
+          "kk": "Қолданба қолданба фондық режимде жұмыс істеп тұрған кезде де пайдаланушының дереу назар аударуын қажет ететін маңызды жалға алу ескертулері мен уақытқа сезімтал хабарландыруларды (мысалы, жалға алу мерзімінің аяқталуы туралы ескертулер) көрсету үшін қабаттасқан терезелерді пайдаланады.",
+          "zh": "应用使用覆盖窗口显示需要立即关注的关键租赁警报和时间敏感通知（如租赁到期警告），即使应用在后台运行。"
         },
         "POST_NOTIFICATIONS": {
-          "ru": "Приложение отправляет push-уведомления о статусе аренды, напоминаниях и важных обновлениях",
-          "en": "The app sends push notifications to keep users informed about their rental status, booking confirmations, vehicle availability, payment reminders, rental start/end times, and important service updates. Users can manage notification preferences in settings."
+          "en": "The app sends push notifications to keep users informed about their rental status, booking confirmations, vehicle availability, payment reminders, rental start/end times, and important service updates. Users can manage notification preferences in settings.",
+          "ru": "Приложение отправляет push-уведомления, чтобы информировать пользователей о статусе аренды, подтверждениях бронирования, доступности автомобилей, напоминаниях об оплате, времени начала/окончания аренды и важных обновлениях сервиса. Пользователи могут управлять настройками уведомлений в настройках.",
+          "kk": "Қолданба пайдаланушыларды жалға алу күйі, брондауды растау, көліктердің қолжетімділігі, төлем туралы еске салғыштар, жалға алудың басталу/аяқталу уақыты және маңызды қызмет жаңартулары туралы хабардар ету үшін push-хабарландырулар жібереді. Пайдаланушылар баптауларда хабарландыру баптауларын басқара алады.",
+          "zh": "应用发送推送通知以告知用户其租赁状态、预订确认、车辆可用性、付款提醒、租赁开始/结束时间和重要服务更新。用户可以在设置中管理通知偏好。"
         }
       },
       "package": "kz.azv.motors",
-      "versionCode": 36,
+      "versionCode": 41,
       "googleServicesFile": "./google-services.json",
       "minSdkVersion": 24,
       "targetSdkVersion": 35
@@ -131,17 +144,27 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "The app uses the camera to take photos of vehicles for rental documentation, user profile pictures, and damage reports. Photos are used to verify vehicle condition before and after rental periods."
+          "cameraPermission": "Камера нужна для фотографирования автомобилей при аренде: документирования состояния, фиксации повреждений, создания отчетов.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "Геолокация необходима для работы сервиса аренды: поиск авто рядом, навигация к точкам выдачи/возврата, отслеживание во время аренды для безопасности и защиты от кражи.",
+          "locationAlwaysPermission": "Фоновая геолокация нужна для безопасности во время аренды: отслеживание автомобиля (защита от кражи), автоматическое определение возврата, экстренные уведомления.",
+          "locationWhenInUsePermission": "Геолокация нужна для: поиска автомобилей рядом с вами, навигации к точкам выдачи и возврата, проверки местоположения автомобиля во время аренды, подтверждения возврата.",
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidBackgroundLocationEnabled": false
         }
       ],
       [
         "expo-media-library",
         {
-          "photosPermission": "The app accesses photos to allow users to select images from their gallery for uploading to their profile, documenting vehicle condition, and creating rental-related content.",
-          "savePhotosPermission": "The app saves user-created photos to the gallery for documentation purposes and easy access to rental-related images.",
-          "isAccessMediaLocationEnabled": true,
-          "videoPermission": false,
-          "audioPermission": false
+          "photosPermission": "Доступ к галерее нужен для выбора фотографий профиля и документации состояния автомобиля при аренде.",
+          "savePhotosPermission": "Сохранение фотографий в галерею для документации аренды и удобного доступа к фото автомобиля.",
+          "isAccessMediaLocationEnabled": false
         }
       ],
       [
@@ -149,11 +172,11 @@
         {
           "icon": "./assets/images/logo.png",
           "color": "#007AFF",
-          "sounds": ["./assets/sounds/notification.wav"],
           "androidMode": "default",
           "androidCollapsedTitle": "AZV Motors"
         }
-      ]
+      ],
+      "./plugins/withAndroidPermissionStrings.js"
     ],
     "experiments": {
       "typedRoutes": true

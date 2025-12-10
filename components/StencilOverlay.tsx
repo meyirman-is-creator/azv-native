@@ -58,8 +58,10 @@ export const StencilOverlay: React.FC<StencilOverlayProps> = ({
   const rectRadiusPx = (rectRadius / 100) * rectWidthPx;
   const rectTopPx = (screenHeight / 2) + ((rectOffsetY / 100) * screenHeight) - (rectHeightPx / 2);
 
-  const circDiaPx = (circDia / 100) * screenWidth;
-  const circTopPx = (screenHeight / 2) + ((circOffsetY / 100) * screenHeight) - (circDiaPx / 2);
+  // Овал для селфи - ширина и высота отдельно
+  const circWidthPx = (circDia / 100) * screenWidth;
+  const circHeightPx = circWidthPx * 1.3; // Овал: высота в 1.3 раза больше ширины
+  const circTopPx = (screenHeight / 2) + ((circOffsetY / 100) * screenHeight) - (circHeightPx / 2);
 
   const imageWidthPx = (imageWidth / 100) * screenWidth;
   const imageTopPx = (screenHeight / 2) + ((imageOffsetY / 100) * screenHeight);
@@ -69,26 +71,32 @@ export const StencilOverlay: React.FC<StencilOverlayProps> = ({
       {/* Затемнение фона с градиентом */}
       <View style={styles.darkOverlay} />
 
-      {/* Круг для селфи */}
+      {/* Овал для селфи */}
       {(stencil.type === "circle" || stencil.type === "rect+circle") && (
         <Animated.View
           style={[
             styles.circleContainer,
             {
-              width: circDiaPx,
-              height: circDiaPx,
+              width: circWidthPx,
+              height: circHeightPx,
               top: circTopPx,
-              left: screenWidth / 2 - circDiaPx / 2,
+              left: screenWidth / 2 - circWidthPx / 2,
               transform: [{ scale: pulseAnim }],
             },
           ]}
         >
-          {/* Внешнее свечение */}
-          <View style={[styles.circleGlow, { borderRadius: circDiaPx / 2 }]} />
+          {/* Внешнее свечение - овальная форма */}
+          <View style={[styles.circleGlow, { 
+            borderRadius: circWidthPx / 2,
+          }]} />
           
-          {/* Основной круг с градиентной границей */}
-          <View style={[styles.circleOuter, { borderRadius: circDiaPx / 2 }]}>
-            <View style={[styles.circleInner, { borderRadius: (circDiaPx - 8) / 2 }]} />
+          {/* Основной овал с градиентной границей */}
+          <View style={[styles.circleOuter, { 
+            borderRadius: circWidthPx / 2,
+          }]}>
+            <View style={[styles.circleInner, { 
+              borderRadius: (circWidthPx - 8) / 2,
+            }]} />
           </View>
 
           {/* Угловые метки */}

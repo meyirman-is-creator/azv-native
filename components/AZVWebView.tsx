@@ -15,6 +15,7 @@ import { CameraProvider, useCamera } from "../contexts/CameraContext";
 import { usePrivacyPolicy } from "../contexts/PrivacyPolicyContext";
 import { FirebaseMessagingService } from "../services/FirebaseMessagingService";
 import { WebViewService, setCameraContext } from "../services/WebViewService";
+import { CarViewTrackingService } from "../services/CarViewTrackingService";
 import { CameraWrapper } from "./CameraWrapper";
 import { ConnectionManagerWrapper } from "./ConnectionManagerWrapper";
 import { SplashScreen } from "./SplashScreen";
@@ -51,6 +52,7 @@ const AZVWebViewInner: React.FC<AZVWebViewProps> = ({
   const webViewRef = useRef<WebView>(null);
   const webViewService = WebViewService.getInstance();
   const firebaseService = FirebaseMessagingService.getInstance();
+  const carViewTrackingService = CarViewTrackingService.getInstance();
   const [isLoading, setIsLoading] = useState(true);
   const [splashAnimationCompleted, setSplashAnimationCompleted] =
     useState(false);
@@ -152,6 +154,9 @@ const AZVWebViewInner: React.FC<AZVWebViewProps> = ({
 
     initFirebase();
 
+    // Start car view tracking
+    carViewTrackingService.startTracking();
+
     // Set up WebView service callbacks
     webViewService.setCallbacks({
       onWebViewReady: () => {
@@ -173,6 +178,7 @@ const AZVWebViewInner: React.FC<AZVWebViewProps> = ({
     });
 
     return () => {
+      carViewTrackingService.stopTracking();
       webViewService.dispose();
     };
   }, [

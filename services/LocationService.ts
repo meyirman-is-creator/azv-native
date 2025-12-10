@@ -1,6 +1,6 @@
 import * as Location from "expo-location";
 import { AppConstants } from "../constants/AppConstants";
-import { Alert } from "react-native";
+import { Alert, Linking } from "react-native";
 
 export interface LocationPosition {
   latitude: number;
@@ -35,29 +35,54 @@ export class LocationService {
    */
   public async requestPermissions(): Promise<boolean> {
     try {
+      // First check current permission status
+      const currentPermission = await Location.getForegroundPermissionsAsync();
+      
+      // If already granted, return true
+      if (currentPermission.status === "granted") {
+        console.log("✅ Location permission already granted");
+        return true;
+      }
+
       // Check if location services are enabled
       const servicesEnabled = await Location.hasServicesEnabledAsync();
       if (!servicesEnabled) {
         Alert.alert(
           "Location Services Disabled",
-          "Please enable location services in your device settings to use this feature."
+          "Location services are disabled. Please enable them in your device settings to use location features.",
+          [
+            { text: "Cancel", style: "cancel" },
+            { text: "Open Settings", onPress: () => Linking.openSettings() },
+          ]
         );
         return false;
       }
 
       // Request foreground permissions
+      console.log("📍 Requesting location permission...");
       const { status } = await Location.requestForegroundPermissionsAsync();
+      
       if (status !== "granted") {
+        console.log("❌ Location permission denied:", status);
         Alert.alert(
           "Permission Required",
-          "Location permission is required to get your current position."
+          "Location permission is required to get your current position. Please enable it in your device settings.",
+          [
+            { text: "Cancel", style: "cancel" },
+            { text: "Open Settings", onPress: () => Linking.openSettings() },
+          ]
         );
         return false;
       }
 
+      console.log("✅ Location permission granted");
       return true;
     } catch (error) {
       console.error("Error requesting location permissions:", error);
+      Alert.alert(
+        "Error",
+        "Failed to request location permission. Please try again."
+      );
       return false;
     }
   }
@@ -81,14 +106,17 @@ export class LocationService {
       // Check permissions
       const { status } = await Location.getForegroundPermissionsAsync();
       if (status !== "granted") {
+        console.log("📍 Location permission not granted, requesting...");
         const permissionResult =
           await Location.requestForegroundPermissionsAsync();
         if (permissionResult.status !== "granted") {
+          console.log("❌ Location permission denied:", permissionResult.status);
           return {
             code: "PERMISSION_DENIED",
-            message: "Location permission denied",
+            message: "Location permission denied. Please enable it in your device settings.",
           };
         }
+        console.log("✅ Location permission granted");
       }
 
       // Get current position

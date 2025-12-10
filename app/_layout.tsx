@@ -16,6 +16,8 @@ import { useColorScheme } from "@/hooks/useColorScheme";
 import { PrivacyPolicyProvider } from "@/contexts/PrivacyPolicyContext";
 import { useFCMTokenSync } from "@/hooks/useFCMTokenSync";
 import { NotificationProvider } from "@/contexts/NotificationContext";
+import { useAppVersionCheck } from "@/hooks/useAppVersionCheck";
+import { ForceUpdateModal } from "@/components/ForceUpdateModal";
 import * as Notifications from 'expo-notifications';
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -34,6 +36,60 @@ export default function RootLayout() {
 
   // Автоматическая синхронизация FCM токена при каждом открытии приложения
   useFCMTokenSync();
+
+  // Отслеживание запуска приложения
+  useEffect(() => {
+    const trackAppStart = async () => {
+      try {
+        const { WebViewService } = await import("@/services/WebViewService");
+        const { ApiService } = await import("@/services/ApiService");
+        const webViewService = WebViewService.getInstance();
+        const apiService = ApiService.getInstance();
+        
+        // Проверяем каждые 2 секунды, есть ли access token
+        const interval = setInterval(async () => {
+          const accessToken = await webViewService.getAccessToken();
+          if (accessToken) {
+            clearInterval(interval);
+            console.log("📱 [APP_START] Sending app-start request");
+            await apiService.trackAppStart(accessToken);
+          }
+        }, 2000);
+
+        // Очищаем интервал через 30 секунд
+        setTimeout(() => {
+          clearInterval(interval);
+        }, 30000);
+
+        return () => clearInterval(interval);
+      } catch (error) {
+        console.error("❌ [APP_START] Error tracking app start:", error);
+      }
+    };
+
+    trackAppStart();
+  }, []);
+
+  // Проверка версии приложения для принудительного обновления
+  const {
+    needsUpdate,
+    updateLink,
+    currentVersion,
+    requiredVersion,
+    isChecking,
+  } = useAppVersionCheck();
+
+  // Логирование для отладки
+  useEffect(() => {
+    console.log("📱 [FORCE_UPDATE_MODAL] State:", {
+      needsUpdate,
+      isChecking,
+      currentVersion,
+      requiredVersion,
+      updateLink,
+      visible: needsUpdate && !isChecking,
+    });
+  }, [needsUpdate, isChecking, currentVersion, requiredVersion, updateLink]);
 
   useEffect(() => {
     // Configure app for production use
@@ -69,6 +125,14 @@ export default function RootLayout() {
               </Stack>
             </ThemeProvider>
           </EdgeToEdgeHandler>
+          
+          {/* Модальное окно принудительного обновления */}
+          <ForceUpdateModal
+            visible={needsUpdate && !isChecking}
+            updateLink={updateLink}
+            currentVersion={currentVersion}
+            requiredVersion={requiredVersion}
+          />
         </PrivacyPolicyProvider>
       </SafeAreaProvider>
     </NotificationProvider>

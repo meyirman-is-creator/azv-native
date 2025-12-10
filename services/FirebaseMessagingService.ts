@@ -31,7 +31,6 @@ export class FirebaseMessagingService {
   private webViewService?: WebViewService;
   private apiService: ApiService;
   private permissionService: PermissionService;
-  private pendingFcmToken?: string;
   private currentFcmToken?: string;
   private isInitialized: boolean = false;
   private expoPushToken?: string;
@@ -113,13 +112,18 @@ export class FirebaseMessagingService {
 
       if (token) {
         this.currentFcmToken = token;
-        console.log(token);
-        await this.saveTokenToServer(token);
+        console.log("🔥 [FIREBASE] FCM токен получен:", token);
+        // Только сохраняем локально, не отправляем на бэкенд
+        // Отправка происходит через поллинг в useFCMTokenSync
+        await this.saveTokenLocally(token);
       }
 
       // Set up token refresh listener
-      messaging().onTokenRefresh((token: string) => {
-        this.saveTokenToServer(token);
+      messaging().onTokenRefresh(async (token: string) => {
+        console.log("🔄 [FIREBASE] FCM токен обновлен:", token);
+        this.currentFcmToken = token;
+        // Только сохраняем локально, отправка через поллинг
+        await this.saveTokenLocally(token);
       });
 
       // Set up message handlers
@@ -148,10 +152,12 @@ export class FirebaseMessagingService {
         projectId: "1741b81e-4164-4aaf-a288-b65573eea621", // Correct from app.json
       });
 
+      this.currentFcmToken = tokenData.data;
       this.expoPushToken = tokenData.data;
       console.log("✅ Expo push token received:", this.expoPushToken);
       
-      await this.saveTokenToServer(this.expoPushToken);
+      // Только сохраняем локально, отправка через поллинг
+      await this.saveTokenLocally(this.expoPushToken);
 
       // Set up notification listeners
       this.setupExpoNotificationHandlers();
@@ -233,51 +239,21 @@ export class FirebaseMessagingService {
   }
 
   /**
-   * Save token to server
+   * Save token locally (without sending to backend)
+   * Backend sync is handled by polling in useFCMTokenSync
    */
-  private async saveTokenToServer(token: string): Promise<void> {
+  private async saveTokenLocally(token: string): Promise<void> {
     try {
-      console.log("💾 [SAVE TOKEN] Starting token save process...");
+      console.log("💾 [SAVE TOKEN] Сохраняем токен локально...");
       console.log("   Token:", token);
 
       // Store token for later use
-      this.pendingFcmToken = token;
+      this.currentFcmToken = token;
+      await AsyncStorage.setItem("fcm_token_native", token);
       await AsyncStorage.setItem("push_token", token);
       console.log("✅ Token saved to AsyncStorage");
-
-      // Try to send to backend if WebView service is available
-      if (this.webViewService) {
-        console.log("🌐 WebView service available, sending to backend...");
-        await this.sendTokenToBackend(token);
-      } else {
-        console.log(
-          "⏳ WebView service not available yet, token will be sent later"
-        );
-      }
     } catch (error) {
       console.error("❌ Error saving token:", error);
-    }
-  }
-
-  /**
-   * Send token to backend
-   */
-  private async sendTokenToBackend(token: string): Promise<void> {
-    try {
-      if (!this.webViewService) {
-        console.log("WebView service not available");
-        return;
-      }
-
-      const success = await this.webViewService.sendFCMTokenToBackend(token);
-      if (success) {
-        console.log("✅ Token successfully sent to backend");
-        this.pendingFcmToken = undefined; // Clear pending token
-      } else {
-        console.log("❌ Failed to send token to backend");
-      }
-    } catch (error) {
-      console.error("Error sending token to backend:", error);
     }
   }
 
@@ -286,11 +262,7 @@ export class FirebaseMessagingService {
    */
   public setWebViewService(webViewService: WebViewService): void {
     this.webViewService = webViewService;
-
-    // If we have a pending token, try to send it now
-    if (this.pendingFcmToken) {
-      this.sendTokenToBackend(this.pendingFcmToken);
-    }
+    // Token sending is handled by polling in useFCMTokenSync
   }
 
   /**
@@ -344,9 +316,9 @@ export class FirebaseMessagingService {
 
       // Clear stored tokens
       this.currentFcmToken = undefined;
-      this.pendingFcmToken = undefined;
       this.expoPushToken = undefined;
       await AsyncStorage.removeItem("push_token");
+      await AsyncStorage.removeItem("fcm_token_native");
 
       console.log("✅ Token cleared on logout");
     } catch (error) {

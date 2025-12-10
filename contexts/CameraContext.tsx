@@ -24,13 +24,12 @@ export interface CameraContextType {
 // Предустановленные трафареты для удобного использования
 export const STENCIL_PRESETS = {
   // Трафарет с изображением лица для селфи (основной)
+  // TODO: Добавить faceid.png для трафарета с изображением
   selfie: {
-    type: "image" as const,
-    image: {
-      source: require("../assets/images/faceid.png"),
-      widthPct: 70,
-      offsetYPct: 0,
-      guideText: "Разместите лицо в контуре",
+    type: "circle" as const,
+    circle: {
+      diameterPct: 65,
+      offsetYPct: -5,
     },
   },
   // Круглый трафарет для селфи (альтернативный)

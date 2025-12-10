@@ -4,6 +4,10 @@ export const AppConstants = {
 
   allowedUrls: [
     "https://g21z9.azvmotors.kz",
+    "http://195.93.152.69:7139",
+    "195.93.152.69:7139",
+    "http://195.93.152.69:3002",
+    "195.93.152.69:3002",
     "https://securepayments.fortebank.com", // Forte Bank Payment Gateway
     "192.168.0.112:3000",
     "195.93.152.69:3001",
@@ -21,6 +25,8 @@ export const AppConstants = {
   ],
 
   allowedProtocols: [
+    "http://195.93.152.69:7139",
+    "http://195.93.152.69:3002",
     "http://172.20.10.5:3000",
     "http://192.168.0.11:3000",
     "http://localhost:3000",

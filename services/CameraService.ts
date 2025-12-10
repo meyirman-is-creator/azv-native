@@ -1,6 +1,6 @@
 import * as ImagePicker from "expo-image-picker";
 import { AppConstants } from "../constants/AppConstants";
-import { Alert } from "react-native";
+import { Alert, Linking } from "react-native";
 import { CameraScreen } from "../components/CameraScreen";
 
 export interface CameraOptions {
@@ -30,35 +30,45 @@ export class CameraService {
   }
 
   /**
-   * Request camera and media library permissions
+   * Request camera permissions only
    */
   public async requestPermissions(): Promise<boolean> {
     try {
+      // First check current permission status
+      const currentPermission = await ImagePicker.getCameraPermissionsAsync();
+      
+      // If already granted, return true
+      if (currentPermission.status === "granted") {
+        console.log("✅ Camera permission already granted");
+        return true;
+      }
+
       // Request camera permissions
+      console.log("📷 Requesting camera permission...");
       const cameraPermission =
         await ImagePicker.requestCameraPermissionsAsync();
+      
       if (cameraPermission.status !== "granted") {
+        console.log("❌ Camera permission denied:", cameraPermission.status);
         Alert.alert(
           "Permission Required",
-          "Camera permission is required to capture photos."
+          "Camera permission is required to capture photos. Please enable it in your device settings.",
+          [
+            { text: "Cancel", style: "cancel" },
+            { text: "Open Settings", onPress: () => Linking.openSettings() },
+          ]
         );
         return false;
       }
 
-      // Request media library permissions
-      const mediaLibraryPermission =
-        await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (mediaLibraryPermission.status !== "granted") {
-        Alert.alert(
-          "Permission Required",
-          "Media library access is required to select photos."
-        );
-        return false;
-      }
-
+      console.log("✅ Camera permission granted");
       return true;
     } catch (error) {
-      console.error("Error requesting permissions:", error);
+      console.error("Error requesting camera permissions:", error);
+      Alert.alert(
+        "Error",
+        "Failed to request camera permission. Please try again."
+      );
       return false;
     }
   }
@@ -110,19 +120,25 @@ export class CameraService {
 
   /**
    * Pick a single photo from gallery
-   * @param isDocument - если true, включает режим обрезки для документов
    */
   public async pickSinglePhoto(isDocument: boolean = false): Promise<string | null> {
     try {
-      const hasPermission = await this.requestPermissions();
-      if (!hasPermission) {
+      console.log("🔍 CameraService.pickSinglePhoto - isDocument:", isDocument);
+
+      // Request media library permissions
+      const mediaLibraryPermission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (mediaLibraryPermission.status !== "granted") {
+        Alert.alert(
+          "Permission Required",
+          "Photo library permission is required to select photos."
+        );
         return null;
       }
 
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ImagePicker.MediaTypeOptions.Images,
-        allowsEditing: isDocument, // Включаем обрезку для документов
-        aspect: isDocument ? [158, 100] : undefined, // Соотношение сторон документа
+        allowsEditing: isDocument || false,
+        aspect: isDocument ? [158, 100] : undefined,
         quality: 0.85,
         base64: true,
       });
@@ -144,37 +160,38 @@ export class CameraService {
   /**
    * Pick multiple photos from gallery
    */
-  public async pickMultiplePhotos(
-    maxImages: number = AppConstants.defaultMaxPhotos
-  ): Promise<string[]> {
+  public async pickMultiplePhotos(maxImages: number = 10): Promise<string[]> {
     try {
-      const hasPermission = await this.requestPermissions();
-      if (!hasPermission) {
+      console.log("🔍 CameraService.pickMultiplePhotos - maxImages:", maxImages);
+
+      // Request media library permissions
+      const mediaLibraryPermission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (mediaLibraryPermission.status !== "granted") {
+        Alert.alert(
+          "Permission Required",
+          "Photo library permission is required to select photos."
+        );
         return [];
       }
 
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ImagePicker.MediaTypeOptions.Images,
-        allowsEditing: false,
+        allowsMultipleSelection: true,
         quality: 0.85,
         base64: true,
-        allowsMultipleSelection: true,
-        selectionLimit: maxImages,
       });
 
       if (!result.canceled && result.assets && result.assets.length > 0) {
-        const base64Images: string[] = [];
-
-        for (const asset of result.assets) {
+        const photos: string[] = [];
+        for (const asset of result.assets.slice(0, maxImages)) {
           if (asset.base64) {
             const processedImage = this.processImage(asset.base64);
             if (processedImage) {
-              base64Images.push(processedImage);
+              photos.push(processedImage);
             }
           }
         }
-
-        return base64Images;
+        return photos;
       }
 
       return [];
@@ -366,17 +383,7 @@ export class CameraService {
   }
 
   /**
-   * Get image picker options for gallery
+   * REMOVED: Gallery options - not needed for car rental app
+   * We only use camera to take photos, not select from gallery
    */
-  private getGalleryOptions(
-    allowMultiple: boolean = false
-  ): ImagePicker.ImagePickerOptions {
-    return {
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
-      allowsEditing: false,
-      quality: 0.85,
-      base64: true,
-      allowsMultipleSelection: allowMultiple,
-    };
-  }
 }

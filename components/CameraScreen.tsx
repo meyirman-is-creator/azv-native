@@ -54,18 +54,24 @@ export const CameraScreen: React.FC<CameraScreenProps> = ({
   const [isCapturing, setIsCapturing] = useState(false);
   const [showPhotoModal, setShowPhotoModal] = useState(false);
   const [selectedPhotoIndex, setSelectedPhotoIndex] = useState(0);
+  
+  // Zoom levels: 1x, 2x, 3x
+  const zoomLevels = [
+    { label: "1×", value: 0 },
+    { label: "2×", value: 0.4 },
+    { label: "3×", value: 0.7 },
+  ];
+  const [currentZoomIndex, setCurrentZoomIndex] = useState(0);
 
   const cameraRef = useRef<CameraView>(null);
   const insets = useSafeAreaInsets();
 
-  // Трафарет для селфи по умолчанию (изображение контура лица)
+  // Трафарет для селфи по умолчанию (круг)
   const selfieStencil: StencilConfig = {
-    type: "image",
-    image: {
-      source: require("../assets/images/faceid.png"),
-      widthPct: 70,
-      offsetYPct: 0,
-      guideText: "Разместите лицо в контуре",
+    type: "circle",
+    circle: {
+      diameterPct: 65,
+      offsetYPct: -5,
     },
   };
 
@@ -73,26 +79,21 @@ export const CameraScreen: React.FC<CameraScreenProps> = ({
   const documentStencil: StencilConfig = {
     type: "rect",
     rect: {
-      aspect: 1.58,      // Соотношение сторон как у ID карты
-      widthPct: 85,      // Ширина 85% от ширины экрана
-      borderRadiusPct: 3, // Скругление углов
-      offsetYPct: 0,     // По центру экрана
+      aspect: 1.58,
+      widthPct: 85,
+      borderRadiusPct: 3,
+      offsetYPct: 0,
     },
   };
 
-  // Выбираем трафарет: если нет переданного - используем дефолтный
-  // Если явно передан stencil (включая type: "none"), используем его
-  // Иначе выбираем дефолтный в зависимости от камеры
+  // Выбираем трафарет
   const activeStencil = stencil !== undefined
     ? stencil
     : (cameraType === "front" ? selfieStencil : documentStencil);
 
-  console.log("🔴 Camera permissions:", permission);
+  console.log("🔴 CameraScreen permission:", permission);
   console.log("🔴 Camera type:", cameraType);
   console.log("🔴 Active stencil:", activeStencil);
-  console.log("🔴 Stencil visible:", !!activeStencil);
-
-  console.log("🔴 CameraScreen permission:", permission);
 
   useEffect(() => {
     if (isVisible) {
@@ -100,6 +101,7 @@ export const CameraScreen: React.FC<CameraScreenProps> = ({
       setCapturedPhotos([]);
       setCameraType(initialCameraType);
       setFlashMode("auto");
+      setCurrentZoomIndex(0);
     }
   }, [isVisible, initialCameraType]);
 
@@ -115,16 +117,16 @@ export const CameraScreen: React.FC<CameraScreenProps> = ({
     setIsCapturing(true);
     try {
       const photo = await cameraRef.current.takePictureAsync({
-        quality: 1.0, // Максимальное качество без сжатия
+        quality: 1.0,
         base64: true,
-        skipProcessing: true, // Пропускаем обработку для сохранения оригинальных пропорций
+        skipProcessing: true,
       });
 
       if (photo.base64) {
         let finalPhoto = `data:image/jpeg;base64,${photo.base64}`;
         
-        // Если есть прямоугольный трафарет для документов - обрезаем фото
-        if (activeStencil && (activeStencil.type === "rect" || activeStencil.type === "rect+circle")) {
+        // Обрезаем фото ТОЛЬКО для чистых прямоугольных трафаретов (документы)
+        if (activeStencil && activeStencil.type === "rect") {
           finalPhoto = await cropPhotoByStencil(finalPhoto, photo.width, photo.height);
         }
         
@@ -151,36 +153,24 @@ export const CameraScreen: React.FC<CameraScreenProps> = ({
         return imageUri;
       }
 
-      // Вычисляем координаты трафарета на экране
       const rect = activeStencil.rect;
       const rectWidth = rect.widthPct ?? 80;
       const rectAspect = rect.aspect ?? 1.58;
       const rectOffsetY = rect.offsetYPct ?? 0;
 
-      // Размеры трафарета на экране
       const stencilWidthPx = (rectWidth / 100) * width;
       const stencilHeightPx = stencilWidthPx / rectAspect;
       const stencilTopPx = (height / 2) + ((rectOffsetY / 100) * height) - (stencilHeightPx / 2);
       const stencilLeftPx = width / 2 - stencilWidthPx / 2;
 
-      // Вычисляем соотношение между размером экрана и размером фото
       const scaleX = originalWidth / width;
       const scaleY = originalHeight / height;
 
-      // Координаты для обрезки в пикселях оригинала
       const originX = Math.max(0, stencilLeftPx * scaleX);
       const originY = Math.max(0, stencilTopPx * scaleY);
       const cropWidth = Math.min(originalWidth - originX, stencilWidthPx * scaleX);
       const cropHeight = Math.min(originalHeight - originY, stencilHeightPx * scaleY);
 
-      console.log("🔍 Cropping photo:", {
-        stencilScreen: { left: stencilLeftPx, top: stencilTopPx, width: stencilWidthPx, height: stencilHeightPx },
-        stencilPhoto: { originX, originY, cropWidth, cropHeight },
-        originalSize: { width: originalWidth, height: originalHeight },
-        scale: { scaleX, scaleY }
-      });
-
-      // Выполняем обрезку
       const manipResult = await ImageManipulator.manipulateAsync(
         imageUri,
         [
@@ -194,7 +184,7 @@ export const CameraScreen: React.FC<CameraScreenProps> = ({
           },
         ],
         {
-          compress: 1.0, // Максимальное качество без сжатия
+          compress: 1.0,
           format: ImageManipulator.SaveFormat.JPEG,
           base64: true,
         }
@@ -210,7 +200,6 @@ export const CameraScreen: React.FC<CameraScreenProps> = ({
       return imageUri;
     }
   };
-
 
   const toggleCameraType = () => {
     setCameraType((current) => (current === "back" ? "front" : "back"));
@@ -299,6 +288,7 @@ export const CameraScreen: React.FC<CameraScreenProps> = ({
           style={styles.camera}
           facing={cameraType}
           flash={flashMode}
+          zoom={zoomLevels[currentZoomIndex].value}
         >
           {/* Header */}
           <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
@@ -324,6 +314,31 @@ export const CameraScreen: React.FC<CameraScreenProps> = ({
               <Text style={styles.photoTitleText}>{photoTitle}</Text>
             </View>
           )}
+
+          {/* Zoom Controls */}
+          <View style={styles.zoomContainer}>
+            <View style={styles.zoomButtonsRow}>
+              {zoomLevels.map((zoom, index) => (
+                <TouchableOpacity
+                  key={zoom.label}
+                  onPress={() => setCurrentZoomIndex(index)}
+                  style={[
+                    styles.zoomButton,
+                    currentZoomIndex === index && styles.zoomButtonActive,
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.zoomButtonText,
+                      currentZoomIndex === index && styles.zoomButtonTextActive,
+                    ]}
+                  >
+                    {zoom.label}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
 
           {/* Photo previews */}
           {capturedPhotos.length > 0 && (
@@ -353,7 +368,7 @@ export const CameraScreen: React.FC<CameraScreenProps> = ({
                 onPress={finishCapture}
                 style={styles.finishButton}
               >
-                <Ionicons name="checkmark-circle" size={24} color="white" />
+                <Ionicons name="checkmark-circle" size={24} color="#191919" />
                 <Text style={styles.finishButtonText}>Отправить</Text>
               </TouchableOpacity>
             )}
@@ -395,7 +410,7 @@ export const CameraScreen: React.FC<CameraScreenProps> = ({
             </View>
           </View>
 
-          {/* Stencil Overlay - скрываем когда достаточно фото или если type === "none" */}
+          {/* Stencil Overlay */}
           <StencilOverlay 
             stencil={activeStencil} 
             visible={!!activeStencil && activeStencil.type !== "none" && capturedPhotos.length < minPhotos} 
@@ -480,7 +495,7 @@ const styles = StyleSheet.create({
   },
   photoTitleContainer: {
     position: "absolute",
-    top: 100,
+    top: 120,
     left: 0,
     right: 0,
     alignItems: "center",
@@ -505,6 +520,50 @@ const styles = StyleSheet.create({
     shadowRadius: 12,
     elevation: 10,
     letterSpacing: 0.5,
+  },
+  zoomContainer: {
+    position: "absolute",
+    bottom: 160,
+    left: 0,
+    right: 0,
+    alignItems: "center",
+    paddingHorizontal: 20,
+    zIndex: 8,
+  },
+  zoomButtonsRow: {
+    flexDirection: "row",
+    backgroundColor: "rgba(25, 25, 25, 0.85)",
+    borderRadius: 24,
+    padding: 4,
+    gap: 6,
+    borderWidth: 1,
+    borderColor: "rgba(255, 255, 255, 0.15)",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 8,
+  },
+  zoomButton: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 20,
+    minWidth: 60,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  zoomButtonActive: {
+    backgroundColor: "#FFFFFF",
+  },
+  zoomButtonText: {
+    color: "rgba(255, 255, 255, 0.7)",
+    fontSize: 15,
+    fontWeight: "600",
+    letterSpacing: 0.3,
+  },
+  zoomButtonTextActive: {
+    color: "#191919",
+    fontWeight: "700",
   },
   photoPreviewContainer: {
     position: "absolute",
@@ -538,13 +597,13 @@ const styles = StyleSheet.create({
     right: 0,
     paddingHorizontal: 30,
     paddingTop: 20,
-    zIndex: 10, // Добавляем z-index для контролов
+    zIndex: 10,
   },
   finishButton: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#10B981",
+    backgroundColor: "#FFFFFF",
     paddingHorizontal: 36,
     paddingVertical: 14,
     borderRadius: 30,
@@ -552,14 +611,14 @@ const styles = StyleSheet.create({
     alignSelf: "center",
     borderWidth: 2,
     borderColor: "rgba(255, 255, 255, 0.3)",
-    shadowColor: "#10B981",
+    shadowColor: "#000",
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.5,
     shadowRadius: 12,
     elevation: 10,
   },
   finishButtonText: {
-    color: "white",
+    color: "#191919",
     fontSize: 18,
     fontWeight: "700",
     marginLeft: 8,
@@ -584,24 +643,6 @@ const styles = StyleSheet.create({
     shadowRadius: 10,
     elevation: 12,
     zIndex: 15,
-  },
-  captureButton: {
-    width: 70,
-    height: 70,
-    borderRadius: 35,
-    backgroundColor: "white",
-    justifyContent: "center",
-    alignItems: "center",
-    borderWidth: 4,
-    borderColor: "white",
-    shadowColor: "#000",
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.25,
-    shadowRadius: 3.84,
-    elevation: 5,
   },
   captureButtonInner: {
     width: 78,
@@ -652,21 +693,21 @@ const styles = StyleSheet.create({
     lineHeight: 24,
   },
   errorButton: {
-    backgroundColor: "#10B981",
+    backgroundColor: "#FFFFFF",
     paddingHorizontal: 36,
     paddingVertical: 14,
     borderRadius: 30,
     marginTop: 20,
     borderWidth: 2,
     borderColor: "rgba(255, 255, 255, 0.2)",
-    shadowColor: "#10B981",
+    shadowColor: "#000",
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.4,
     shadowRadius: 10,
     elevation: 8,
   },
   errorButtonText: {
-    color: "white",
+    color: "#191919",
     fontSize: 17,
     fontWeight: "700",
     letterSpacing: 0.5,
@@ -710,13 +751,13 @@ const styles = StyleSheet.create({
     left: 30,
     width: 56,
     height: 56,
-    backgroundColor: "#EF4444",
+    backgroundColor: "#1F2937",
     borderRadius: 28,
     borderWidth: 2,
     borderColor: "rgba(255, 255, 255, 0.3)",
     justifyContent: "center",
     alignItems: "center",
-    shadowColor: "#EF4444",
+    shadowColor: "#000",
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.5,
     shadowRadius: 12,

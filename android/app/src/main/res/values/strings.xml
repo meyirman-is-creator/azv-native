@@ -1,5 +1,12 @@
 <resources>
   <string name="app_name">AZV Motors</string>
+  <string name="permission_camera_rationale">The app uses the camera to photograph vehicles during rental: documenting vehicle condition before, during and after rental, recording damages and creating reports. This is a core feature of the car rental service.</string>
+  <string name="permission_location_rationale">AZV Motors uses your location to:n• Display nearby available vehiclesn• Navigate to vehicle pickup pointsn• Track rented vehicle locations in real-timen• Confirm vehicle return at designated locationsn• Send rental expiration remindersnnYour location is only used while the app is active and helps make the rental process convenient and secure.</string>
+  <string name="permission_coarse_location_rationale">AZV Motors uses approximate location to show available vehicles in your area when precise location is unavailable. This helps you find rental vehicles near your current location.</string>
+  <string name="permission_internet_rationale">The app requires internet access to communicate with our servers, fetch real-time vehicle availability, process rental transactions, sync booking information, and enable push notifications. This is essential for the app\'s core functionality.</string>
+  <string name="permission_vibrate_rationale">The app uses device vibration to provide haptic feedback for important notifications such as booking confirmations, rental start/end reminders, and critical alerts. This enhances user experience and ensures users don\'t miss important updates.</string>
+  <string name="permission_overlay_rationale">The app uses overlay windows to display critical rental alerts and time-sensitive notifications (such as rental expiration warnings) that need immediate user attention, even when the app is in the background.</string>
+  <string name="permission_notifications_rationale">The app sends push notifications to keep users informed about their rental status, booking confirmations, vehicle availability, payment reminders, rental start/end times, and important service updates. Users can manage notification preferences in settings.</string>
   <string name="expo_system_ui_user_interface_style" translatable="false">automatic</string>
   <string name="expo_splash_screen_resize_mode" translatable="false">contain</string>
   <string name="expo_splash_screen_status_bar_translucent" translatable="false">false</string>

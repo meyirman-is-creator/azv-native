@@ -23,7 +23,7 @@ export class ConnectionMonitorService {
   };
   private loadStartTime: number = 0;
   private slowConnectionThreshold: number = 10000; // 10 seconds (10000ms)
-  private autoErrorTimeout: NodeJS.Timeout | null = null;
+  private autoErrorTimeout: ReturnType<typeof setTimeout> | null = null;
   private autoErrorThreshold: number = 5000; // 5 seconds for auto error screen
   private isInitialLoad: boolean = true; // Track if this is the first app load
   private shouldShowErrorOnTimeout: boolean = true; // Control when to show error screen
@@ -251,6 +251,82 @@ export class ConnectionMonitorService {
       timestamp: Date.now(),
     };
     // Don't reset isInitialLoad here - it should persist across resets
+  }
+
+  /**
+   * Check both frontend and backend availability on app start
+   */
+  public async checkInitialConnectivity(frontendUrl: string, backendUrl: string): Promise<{ frontendOk: boolean; backendOk: boolean; }> {
+    console.log('🔍 Checking initial connectivity...');
+    console.log('🔍 Frontend URL:', frontendUrl);
+    console.log('🔍 Backend URL:', backendUrl);
+    
+    const results = {
+      frontendOk: false,
+      backendOk: false,
+    };
+
+    // Test Frontend
+    try {
+      const frontendPromise = fetch(frontendUrl, {
+        method: 'GET',
+        headers: {
+          'Cache-Control': 'no-cache',
+        },
+      });
+      
+      const timeoutPromise = new Promise((_, reject) =>
+        setTimeout(() => reject(new Error('Frontend timeout')), 5000)
+      );
+      
+      const response = await Promise.race([frontendPromise, timeoutPromise]) as Response;
+      results.frontendOk = response.ok || response.status < 500;
+      console.log('✅ Frontend check:', results.frontendOk, 'Status:', response.status);
+    } catch (error) {
+      console.log('❌ Frontend check failed:', error);
+      results.frontendOk = false;
+    }
+
+    // Test Backend
+    try {
+      const backendPromise = fetch(backendUrl, {
+        method: 'GET',
+        headers: {
+          'Cache-Control': 'no-cache',
+        },
+      });
+      
+      const timeoutPromise = new Promise((_, reject) =>
+        setTimeout(() => reject(new Error('Backend timeout')), 5000)
+      );
+      
+      const response = await Promise.race([backendPromise, timeoutPromise]) as Response;
+      results.backendOk = response.ok || response.status < 500;
+      console.log('✅ Backend check:', results.backendOk, 'Status:', response.status);
+    } catch (error) {
+      console.log('❌ Backend check failed:', error);
+      results.backendOk = false;
+    }
+
+    // Update connection status
+    const bothOk = results.frontendOk && results.backendOk;
+    this.updateConnectionStatus({
+      isConnected: bothOk,
+      isSlowConnection: !bothOk,
+      timestamp: Date.now(),
+    });
+
+    console.log('🔍 Initial connectivity check result:', results);
+    
+    // If either is down, show error screen
+    if (!bothOk) {
+      console.log('🚨 Initial connectivity check failed - showing connection error screen');
+      if ((global as any).connectionManager) {
+        (global as any).connectionManager.showConnectionError();
+      }
+    }
+
+    return results;
   }
 
   /**

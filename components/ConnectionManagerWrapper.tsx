@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { ConnectionListener, ConnectionMonitorService, ConnectionStatus } from '../services/ConnectionMonitorService';
 import { ConnectionErrorScreen } from './ConnectionErrorScreen';
 import { ManualCarLockScreen } from './ManualCarLockScreen';
+import { AppConstants } from '../constants/AppConstants';
 
 export type ScreenType = 'webview' | 'connection-error' | 'manual-instructions';
 
@@ -19,6 +20,7 @@ export const ConnectionManagerWrapper: React.FC<ConnectionManagerWrapperProps> =
   const [connectionMonitor] = useState(() => ConnectionMonitorService.getInstance());
   const [isRetrying, setIsRetrying] = useState(false);
   const [isConnected, setIsConnected] = useState(true);
+  const [initialCheckDone, setInitialCheckDone] = useState(false);
 
   // Connection status listener
   const connectionListener: ConnectionListener = React.useMemo(() => ({
@@ -55,41 +57,62 @@ export const ConnectionManagerWrapper: React.FC<ConnectionManagerWrapperProps> =
     };
   }, [connectionMonitor, connectionListener]);
 
+  // Initial connectivity check on mount
+  useEffect(() => {
+    const checkInitialConnection = async () => {
+      if (initialCheckDone) return;
+      
+      console.log('🚀 Performing initial connectivity check...');
+      const frontendUrl = AppConstants.baseUrl;
+      const backendUrl = AppConstants.apiBaseUrl;
+      
+      const results = await connectionMonitor.checkInitialConnectivity(frontendUrl, backendUrl);
+      
+      setInitialCheckDone(true);
+      
+      if (!results.frontendOk || !results.backendOk) {
+        console.log('❌ Initial check failed:', results);
+        setCurrentScreen('connection-error');
+      } else {
+        console.log('✅ Initial check passed:', results);
+      }
+    };
+    
+    checkInitialConnection();
+  }, [connectionMonitor, initialCheckDone]);
+
   const handleTryAgain = useCallback(async () => {
-    console.log('Try again pressed, testing backend connection...');
+    console.log('Try again pressed, testing frontend and backend connections...');
     setIsRetrying(true);
     
     try {
-      // Test backend connection
-      const backendUrl = 'https://api.azvmotors.kz/';
+      const frontendUrl = AppConstants.baseUrl;
+      const backendUrl = AppConstants.apiBaseUrl;
       
-      console.log('🔄 Testing connection to:', backendUrl);
+      console.log('🔄 Testing connections to:');
+      console.log('  Frontend:', frontendUrl);
+      console.log('  Backend:', backendUrl);
       
-      // Create timeout using Promise.race - reduced to 3 seconds
-      const timeoutPromise = new Promise((_, reject) =>
-        setTimeout(() => reject(new Error('Request timeout')), 3000)
-      );
+      // Check both frontend and backend
+      const results = await connectionMonitor.checkInitialConnectivity(frontendUrl, backendUrl);
       
-      const fetchPromise = fetch(backendUrl, {
-        method: 'GET',
-      });
-      
-      const response = await Promise.race([fetchPromise, timeoutPromise]) as Response;
-      
-      if (response.ok) {
-        console.log('✅ Backend connection successful, reloading WebView');
+      if (results.frontendOk && results.backendOk) {
+        console.log('✅ Both frontend and backend connections successful, reloading WebView');
         // Re-enable error screen for future loads and reset connection state
         connectionMonitor.setShouldShowErrorOnTimeout(true);
         connectionMonitor.reset();
         setCurrentScreen('webview');
         onWebViewReload?.();
       } else {
-        console.log('❌ Backend responded with error status:', response.status);
+        console.log('❌ Connection test failed:', {
+          frontend: results.frontendOk ? '✅' : '❌',
+          backend: results.backendOk ? '✅' : '❌',
+        });
         // Stay on connection error screen
       }
       
     } catch (error) {
-      console.log('❌ Backend connection test failed:', error);
+      console.log('❌ Connection test failed:', error);
       // Stay on connection error screen - user can try again
     } finally {
       setIsRetrying(false);

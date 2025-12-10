@@ -31,7 +31,7 @@ export const EdgeToEdgeHandler: React.FC<EdgeToEdgeHandlerProps> = ({ children }
   }, []);
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
+    <View style={[styles.container, { paddingTop: Platform.OS === 'ios' ? 0 : insets.top }]}>
       <StatusBar
         barStyle="dark-content"
         backgroundColor="transparent"

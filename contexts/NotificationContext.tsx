@@ -55,11 +55,21 @@ export const NotificationProvider: React.FC<NotificationProviderProps> = ({
         if (token) {
           setExpoPushToken(token);
           console.log("📱 Expo Push Token:", token);
+          setError(null); // Очищаем ошибку при успехе
+        } else {
+          // Токен не получен, но это не критично - приложение может работать
+          console.warn("⚠️ Push token not available, but app can continue working");
+          // Не устанавливаем ошибку для временных проблем - они не критичны
         }
       })
       .catch((err: Error) => {
         console.error("❌ Error registering for push notifications:", err);
-        setError(err.message || "Failed to register for push notifications");
+        // Устанавливаем ошибку только для критических проблем
+        // Временные ошибки сервера (503) не критичны
+        const errorMessage = err.message || "";
+        if (!errorMessage.includes('503') && !errorMessage.includes('502') && !errorMessage.includes('500')) {
+          setError("Не удалось зарегистрировать устройство для уведомлений");
+        }
       });
 
     // Слушатель для уведомлений, полученных когда приложение открыто (foreground)

@@ -130,8 +130,21 @@ export class PermissionService {
    */
   public async requestCameraPermission(): Promise<boolean> {
     try {
+      // First check current permission status
+      const currentPermission = await ImagePicker.getCameraPermissionsAsync();
+      
+      // If already granted, return true
+      if (currentPermission.status === "granted") {
+        console.log("✅ Camera permission already granted");
+        return true;
+      }
+
+      // Request camera permissions
+      console.log("📷 Requesting camera permission...");
       const { status } = await ImagePicker.requestCameraPermissionsAsync();
+      
       if (status !== "granted") {
+        console.log("❌ Camera permission denied:", status);
         Alert.alert(
           "Camera Permission Required",
           "This app needs access to your camera to take photos. Please enable camera permission in your device settings.",
@@ -142,9 +155,15 @@ export class PermissionService {
         );
         return false;
       }
+
+      console.log("✅ Camera permission granted");
       return true;
     } catch (error) {
       console.error("Error requesting camera permission:", error);
+      Alert.alert(
+        "Error",
+        "Failed to request camera permission. Please try again."
+      );
       return false;
     }
   }
@@ -167,12 +186,24 @@ export class PermissionService {
    */
   public async requestMediaLibraryPermission(): Promise<boolean> {
     try {
-      const { status } =
-        await ImagePicker.requestMediaLibraryPermissionsAsync();
+      // First check current permission status
+      const currentPermission = await ImagePicker.getMediaLibraryPermissionsAsync();
+      
+      // If already granted, return true
+      if (currentPermission.status === "granted") {
+        console.log("✅ Media library permission already granted");
+        return true;
+      }
+
+      // Request media library permissions
+      console.log("🖼️ Requesting media library permission...");
+      const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      
       if (status !== "granted") {
+        console.log("❌ Media library permission denied:", status);
         Alert.alert(
-          "Media Library Permission Required",
-          "This app needs access to your photo library to select images. Please enable photo library permission in your device settings.",
+          "Photo Library Permission Required",
+          "This app needs access to your photo library to select photos. Please enable photo library permission in your device settings.",
           [
             { text: "Cancel", style: "cancel" },
             { text: "Open Settings", onPress: () => this.openSettings() },
@@ -180,9 +211,15 @@ export class PermissionService {
         );
         return false;
       }
+
+      console.log("✅ Media library permission granted");
       return true;
     } catch (error) {
       console.error("Error requesting media library permission:", error);
+      Alert.alert(
+        "Error",
+        "Failed to request photo library permission. Please try again."
+      );
       return false;
     }
   }
@@ -205,6 +242,15 @@ export class PermissionService {
    */
   public async requestLocationPermission(): Promise<boolean> {
     try {
+      // First check current permission status
+      const currentPermission = await Location.getForegroundPermissionsAsync();
+      
+      // If already granted, return true
+      if (currentPermission.status === "granted") {
+        console.log("✅ Location permission already granted");
+        return true;
+      }
+
       // Check if location services are enabled
       const servicesEnabled = await Location.hasServicesEnabledAsync();
       if (!servicesEnabled) {
@@ -219,8 +265,12 @@ export class PermissionService {
         return false;
       }
 
+      // Request foreground permissions
+      console.log("📍 Requesting location permission...");
       const { status } = await Location.requestForegroundPermissionsAsync();
+      
       if (status !== "granted") {
+        console.log("❌ Location permission denied:", status);
         Alert.alert(
           "Location Permission Required",
           "This app needs access to your location to provide location-based services. Please enable location permission in your device settings.",
@@ -231,9 +281,15 @@ export class PermissionService {
         );
         return false;
       }
+
+      console.log("✅ Location permission granted");
       return true;
     } catch (error) {
       console.error("Error requesting location permission:", error);
+      Alert.alert(
+        "Error",
+        "Failed to request location permission. Please try again."
+      );
       return false;
     }
   }

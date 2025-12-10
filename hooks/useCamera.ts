@@ -41,7 +41,7 @@ export const useCamera = () => {
     [onPhotosComplete, closeCamera]
   );
 
-  // Fallback methods using ImagePicker for compatibility
+  // Camera capture methods only (no gallery selection)
   const capturePhoto = useCallback(
     async (cameraType: "back" | "front" = "back") => {
       const cameraService = CameraService.getInstance();
@@ -58,16 +58,6 @@ export const useCamera = () => {
     []
   );
 
-  const pickSinglePhoto = useCallback(async () => {
-    const cameraService = CameraService.getInstance();
-    return await cameraService.pickSinglePhoto();
-  }, []);
-
-  const pickMultiplePhotos = useCallback(async (maxImages: number = 10) => {
-    const cameraService = CameraService.getInstance();
-    return await cameraService.pickMultiplePhotos(maxImages);
-  }, []);
-
   return {
     // Camera screen state
     isCameraOpen,
@@ -78,10 +68,8 @@ export const useCamera = () => {
     closeCamera,
     handlePhotosCompleted,
 
-    // Fallback methods
+    // Camera capture methods (gallery selection removed)
     capturePhoto,
     captureMultiplePhotos,
-    pickSinglePhoto,
-    pickMultiplePhotos,
   };
 };
