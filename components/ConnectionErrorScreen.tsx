@@ -22,77 +22,41 @@ interface ConnectionErrorScreenProps {
 
 const translations = {
   ru: {
-    errorTitle: 'Ошибка:',
-    errorMessage: 'не удалось получить данные.',
-    manualLockTitle: 'Как закрыть автомобиль вручную?',
-    instructions: [
-      '1. Заглушить двигатель.',
-      '2. Перевести селектор АКПП в положение P.',
-      '3. Открыть водительскую дверь и выйти из машины.',
-      '4. Перевести флажок блокировки замка водительской двери в закрытое положение, закрыть водительскую дверь и убедиться, что замок двери заперт.',
-      '5. Проделать аналогичную операцию с замками остальных дверей.',
-    ],
-    warningTitle: 'ВАЖНО!',
-    warningText: 'Обязательно отправьте фото салона, кузова и селфи на почту',
+    errorTitle: 'Ошибка.',
+    errorMessage: 'Не удалось подключиться к серверу. Проверьте подключение к интернету на своем телефоне.',
+    manualLockButton: 'Как закрыть авто вручную во время активной аренды',
     callSupport: 'Позвонить в поддержку',
-    tryAgain: 'Попробовать снова',
+    reload: 'Перезагрузить',
     checkingConnection: 'Проверка соединения...',
     emailSubject: 'Необходима помощь с автомобилем',
     emailBody: 'Здравствуйте! У меня проблемы с автомобилем. Прикладываю фото салона, кузова и селфи как требуется.',
   },
   kz: {
-    errorTitle: 'Қате:',
-    errorMessage: 'деректерді алу мүмкін болмады.',
-    manualLockTitle: 'Автомобильді қолмен қалай жабуға болады?',
-    instructions: [
-      '1. Қозғалтқышты сөндіріңіз.',
-      '2. АКПП селекторын P күйіне ауыстырыңыз.',
-      '3. Жүргізуші есігін ашып, машинадан шығыңыз.',
-      '4. Жүргізуші есігінің құлпын жабық күйге ауыстырып, жүргізуші есігін жабыңыз және есік құлпының жабық екеніне көз жеткізіңіз.',
-      '5. Қалған есіктердің құлыптарымен осындай операцияны жасаңыз.',
-    ],
-    warningTitle: 'МАҢЫЗДЫ!',
-    warningText: 'Салонның, кузовтың және селфи фотосын міндетті түрде поштаға жіберіңіз',
+    errorTitle: 'Қате.',
+    errorMessage: 'Серверге қосылу мүмкін болмады. Телефоныңызда интернет байланысын тексеріңіз.',
+    manualLockButton: 'Белсенді жалдау кезінде автомобильді қолмен қалай жабуға болады',
     callSupport: 'Қолдау қызметіне қоңырау шалу',
-    tryAgain: 'Қайта көріңіз',
+    reload: 'Қайта жүктеу',
     checkingConnection: 'Байланысты тексеру...',
     emailSubject: 'Автомобильмен байланысты көмек қажет',
     emailBody: 'Сәлеметсіз бе! Менде автомобильмен байланысты проблемалар бар. Талап етілгендей салон, кузов және селфи фотоларын тіркеп отырмын.',
   },
   en: {
-    errorTitle: 'Error:',
-    errorMessage: 'failed to retrieve data.',
-    manualLockTitle: 'How to lock the car manually?',
-    instructions: [
-      '1. Turn off the engine.',
-      '2. Move the automatic transmission selector to position P.',
-      '3. Open the driver\'s door and exit the vehicle.',
-      '4. Move the driver\'s door lock flag to the closed position, close the driver\'s door and make sure the door lock is locked.',
-      '5. Perform the same operation with the locks of other doors.',
-    ],
-    warningTitle: 'IMPORTANT!',
-    warningText: 'Be sure to send photos of the interior, body and selfie to',
-    callSupport: 'Call Support',
-    tryAgain: 'Try Again',
+    errorTitle: 'Error.',
+    errorMessage: 'Failed to connect to the server. Check your phone\'s internet connection.',
+    manualLockButton: 'How to lock the car manually during an active rental',
+    callSupport: 'Call support',
+    reload: 'Reload',
     checkingConnection: 'Checking connection...',
     emailSubject: 'Need help with the car',
     emailBody: 'Hello! I have problems with the car. I am attaching photos of the interior, body and selfie as required.',
   },
   zh: {
-    errorTitle: '错误：',
-    errorMessage: '无法获取数据。',
-    manualLockTitle: '如何手动锁车？',
-    instructions: [
-      '1. 关闭发动机。',
-      '2. 将自动变速器选择器移至P位置。',
-      '3. 打开驾驶员车门并离开车辆。',
-      '4. 将驾驶员车门锁旗移至关闭位置，关闭驾驶员车门并确保车门锁已锁定。',
-      '5. 对其他车门的锁执行相同的操作。',
-    ],
-    warningTitle: '重要！',
-    warningText: '请务必将内饰、车身和自拍照片发送至',
+    errorTitle: '错误。',
+    errorMessage: '无法连接到服务器。请检查您手机的网络连接。',
+    manualLockButton: '在租车期间如何手动锁车',
     callSupport: '联系支持',
-    tryAgain: '重试',
+    reload: '重新加载',
     checkingConnection: '正在检查连接...',
     emailSubject: '需要汽车方面的帮助',
     emailBody: '您好！我的汽车出现问题。我按要求附上内饰、车身和自拍照片。',
@@ -118,15 +82,6 @@ export const ConnectionErrorScreen: React.FC<ConnectionErrorScreenProps> = ({
 
   const handlePhoneCall = () => {
     Linking.openURL('tel:+77066070006');
-  };
-
-  const handleEmailSupport = () => {
-    const email = 'team@azvmotors.kz';
-    const subject = t.emailSubject;
-    const body = t.emailBody;
-    
-    const url = `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-    Linking.openURL(url).catch(err => console.error('Error opening email:', err));
   };
 
   const handleLanguageChange = (lang: Language) => {
@@ -193,46 +148,30 @@ export const ConnectionErrorScreen: React.FC<ConnectionErrorScreenProps> = ({
           <Text style={styles.errorMessage}>{t.errorMessage}</Text>
         </View>
 
-        {/* Manual Lock Instructions */}
-        <View style={styles.instructionsSection}>
-          <Text style={styles.sectionTitle}>{t.manualLockTitle}</Text>
-          <View style={styles.instructionsContainer}>
-            {t.instructions.map((instruction, index) => (
-              <Text key={index} style={styles.instructionText}>
-                {instruction}
-              </Text>
-            ))}
-          </View>
-        </View>
-
-        {/* Warning with Email */}
-        <View style={styles.warningContainer}>
-          <Text style={styles.warningIcon}>⚠️</Text>
-          <View style={styles.warningTextContainer}>
-            <Text style={styles.warningTitle}>{t.warningTitle}</Text>
-            <Text style={styles.warningText}>
-              {t.warningText}{' '}
-              <Text style={styles.emailLink} onPress={handleEmailSupport}>
-                team@azvmotors.kz
-              </Text>
-            </Text>
-          </View>
-        </View>
-
-        {/* Support Button */}
+        {/* Кнопка: Как закрыть авто вручную во время активной аренды */}
         <TouchableOpacity
-          style={styles.supportButton}
+          style={styles.optionButton}
+          onPress={onManualInstructions}
+          activeOpacity={0.7}
+        >
+          <Text style={styles.optionButtonText}>{t.manualLockButton}</Text>
+          <Text style={styles.optionButtonArrow}>›</Text>
+        </TouchableOpacity>
+
+        {/* Кнопка: Позвонить в поддержку */}
+        <TouchableOpacity
+          style={styles.optionButton}
           onPress={handlePhoneCall}
           activeOpacity={0.7}
         >
-          <Text style={styles.supportButtonText}>📞 {t.callSupport}</Text>
-          <Text style={styles.supportButtonPhone}>+7 (706) 607-0006</Text>
+          <Text style={styles.optionButtonText}>📞 {t.callSupport}</Text>
+          <Text style={styles.optionButtonArrow}>›</Text>
         </TouchableOpacity>
 
-        {/* Try Again Button */}
-        <View style={styles.buttonContainer}>
+        {/* Кнопка: Перезагрузить */}
+        <View style={styles.reloadButtonContainer}>
           <TouchableOpacity
-            style={[styles.tryAgainButton, isRetrying && styles.tryAgainButtonDisabled]}
+            style={[styles.reloadButton, isRetrying && styles.reloadButtonDisabled]}
             onPress={isRetrying ? undefined : onTryAgain}
             activeOpacity={isRetrying ? 1 : 0.8}
             disabled={isRetrying}
@@ -240,10 +179,10 @@ export const ConnectionErrorScreen: React.FC<ConnectionErrorScreenProps> = ({
             {isRetrying ? (
               <View style={styles.loadingContainer}>
                 <ActivityIndicator size="small" color="#FFFFFF" style={styles.loadingIndicator} />
-                <Text style={styles.tryAgainButtonText}>{t.checkingConnection}</Text>
+                <Text style={styles.reloadButtonText}>{t.checkingConnection}</Text>
               </View>
             ) : (
-              <Text style={styles.tryAgainButtonText}>{t.tryAgain}</Text>
+              <Text style={styles.reloadButtonText}>{t.reload}</Text>
             )}
           </TouchableOpacity>
         </View>
@@ -329,8 +268,8 @@ const styles = StyleSheet.create({
     paddingBottom: 50,
   },
   errorSection: {
-    marginBottom: 30,
-    paddingBottom: 20,
+    marginBottom: 28,
+    paddingBottom: 24,
     borderBottomWidth: 1,
     borderBottomColor: '#E5E5E5',
   },
@@ -345,101 +284,45 @@ const styles = StyleSheet.create({
     color: '#666666',
     lineHeight: 22,
   },
-  instructionsSection: {
-    marginBottom: 25,
-  },
-  sectionTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#000000',
-    marginBottom: 15,
-    lineHeight: 28,
-  },
-  instructionsContainer: {
-    paddingVertical: 16,
-    paddingHorizontal: 16,
-    backgroundColor: '#F8F9FA',
-    borderRadius: 12,
-  },
-  instructionText: {
-    fontSize: 15,
-    color: '#333333',
-    lineHeight: 22,
-    marginBottom: 10,
-  },
-  warningContainer: {
+  optionButton: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
-    padding: 16,
-    backgroundColor: '#FFEBEE',
-    borderRadius: 12,
-    borderLeftWidth: 4,
-    borderLeftColor: '#F44336',
-    marginBottom: 20,
-  },
-  warningIcon: {
-    fontSize: 24,
-    marginRight: 12,
-    marginTop: 2,
-  },
-  warningTextContainer: {
-    flex: 1,
-  },
-  warningTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#D32F2F',
-    marginBottom: 8,
-  },
-  warningText: {
-    fontSize: 15,
-    color: '#333333',
-    lineHeight: 21,
-  },
-  emailLink: {
-    color: '#967642',
-    fontWeight: '600',
-    textDecorationLine: 'underline',
-  },
-  supportButton: {
-    backgroundColor: '#FFFFFF',
-    borderWidth: 2,
-    borderColor: '#967642',
-    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#F5F5F5',
     paddingVertical: 16,
     paddingHorizontal: 20,
-    alignItems: 'center',
-    marginBottom: 15,
+    marginBottom: 1,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: '#E0E0E0',
   },
-  supportButtonText: {
-    color: '#967642',
-    fontSize: 17,
-    fontWeight: '600',
-    marginBottom: 4,
+  optionButtonText: {
+    fontSize: 16,
+    color: '#000000',
+    fontWeight: '500',
+    flex: 1,
   },
-  supportButtonPhone: {
-    color: '#967642',
-    fontSize: 15,
-    fontWeight: '400',
+  optionButtonArrow: {
+    fontSize: 22,
+    color: '#999999',
+    marginLeft: 8,
   },
-  buttonContainer: {
-    paddingBottom: 10,
-    paddingTop: 5,
+  reloadButtonContainer: {
+    paddingTop: 24,
+    paddingBottom: 40,
   },
-  tryAgainButton: {
-    backgroundColor: '#967642',
+  reloadButton: {
+    backgroundColor: '#1A1A1A',
     borderRadius: 8,
     paddingVertical: 16,
     alignItems: 'center',
-    marginHorizontal: 0,
   },
-  tryAgainButtonText: {
+  reloadButtonText: {
     color: '#FFFFFF',
     fontSize: 17,
     fontWeight: '600',
   },
-  tryAgainButtonDisabled: {
-    backgroundColor: '#B8906B',
+  reloadButtonDisabled: {
+    backgroundColor: '#4A4A4A',
     opacity: 0.8,
   },
   loadingContainer: {

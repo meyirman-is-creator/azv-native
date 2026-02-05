@@ -55,14 +55,6 @@ export const CameraScreen: React.FC<CameraScreenProps> = ({
   const [showPhotoModal, setShowPhotoModal] = useState(false);
   const [selectedPhotoIndex, setSelectedPhotoIndex] = useState(0);
   
-  // Zoom levels: 1x, 2x, 3x
-  const zoomLevels = [
-    { label: "1×", value: 0 },
-    { label: "2×", value: 0.4 },
-    { label: "3×", value: 0.7 },
-  ];
-  const [currentZoomIndex, setCurrentZoomIndex] = useState(0);
-
   const cameraRef = useRef<CameraView>(null);
   const insets = useSafeAreaInsets();
 
@@ -101,7 +93,6 @@ export const CameraScreen: React.FC<CameraScreenProps> = ({
       setCapturedPhotos([]);
       setCameraType(initialCameraType);
       setFlashMode("auto");
-      setCurrentZoomIndex(0);
     }
   }, [isVisible, initialCameraType]);
 
@@ -288,7 +279,7 @@ export const CameraScreen: React.FC<CameraScreenProps> = ({
           style={styles.camera}
           facing={cameraType}
           flash={flashMode}
-          zoom={zoomLevels[currentZoomIndex].value}
+          zoom={0}
         >
           {/* Header */}
           <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
@@ -314,31 +305,6 @@ export const CameraScreen: React.FC<CameraScreenProps> = ({
               <Text style={styles.photoTitleText}>{photoTitle}</Text>
             </View>
           )}
-
-          {/* Zoom Controls */}
-          <View style={styles.zoomContainer}>
-            <View style={styles.zoomButtonsRow}>
-              {zoomLevels.map((zoom, index) => (
-                <TouchableOpacity
-                  key={zoom.label}
-                  onPress={() => setCurrentZoomIndex(index)}
-                  style={[
-                    styles.zoomButton,
-                    currentZoomIndex === index && styles.zoomButtonActive,
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.zoomButtonText,
-                      currentZoomIndex === index && styles.zoomButtonTextActive,
-                    ]}
-                  >
-                    {zoom.label}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-          </View>
 
           {/* Photo previews */}
           {capturedPhotos.length > 0 && (
@@ -520,50 +486,6 @@ const styles = StyleSheet.create({
     shadowRadius: 12,
     elevation: 10,
     letterSpacing: 0.5,
-  },
-  zoomContainer: {
-    position: "absolute",
-    bottom: 160,
-    left: 0,
-    right: 0,
-    alignItems: "center",
-    paddingHorizontal: 20,
-    zIndex: 8,
-  },
-  zoomButtonsRow: {
-    flexDirection: "row",
-    backgroundColor: "rgba(25, 25, 25, 0.85)",
-    borderRadius: 24,
-    padding: 4,
-    gap: 6,
-    borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.15)",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 8,
-  },
-  zoomButton: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 20,
-    minWidth: 60,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  zoomButtonActive: {
-    backgroundColor: "#FFFFFF",
-  },
-  zoomButtonText: {
-    color: "rgba(255, 255, 255, 0.7)",
-    fontSize: 15,
-    fontWeight: "600",
-    letterSpacing: 0.3,
-  },
-  zoomButtonTextActive: {
-    color: "#191919",
-    fontWeight: "700",
   },
   photoPreviewContainer: {
     position: "absolute",

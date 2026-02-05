@@ -56,7 +56,7 @@ export const ManualCarLockScreen: React.FC<ManualCarLockScreenProps> = ({
 
       {/* Content */}
       <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
-        <Text style={styles.title}>Как закрыть автомобиль вручную?</Text>
+        <Text style={styles.title}>Как закрыть авто вручную во время активной аренды</Text>
 
         {/* Instructions */}
         <View style={styles.instructionsContainer}>

@@ -50,18 +50,18 @@ export const STENCIL_PRESETS = {
       offsetYPct: 0,
     },
   },
-  // Комбинированный трафарет (селфи с документом)
+  // Комбинированный трафарет (селфи с документом) — оба трафарета сдвинуты вниз
   selfieWithDocument: {
     type: "rect+circle" as const,
     rect: {
       aspect: 1.58,
-      widthPct: 70,
+      widthPct: 56,
       borderRadiusPct: 3,
-      offsetYPct: 15,
+      offsetYPct: 21,
     },
     circle: {
       diameterPct: 60,
-      offsetYPct: -15,
+      offsetYPct: -8,
     },
   },
   // Без трафарета (для фотографий машин)
@@ -105,12 +105,20 @@ export const CameraProvider: React.FC<CameraProviderProps> = ({ children }) => {
       stencil?: StencilConfig;
       photoTitle?: string;
     }) => {
+      // Всегда подставляем нативный пресет для «селфи с документом», иначе WebView отдаёт старые размеры
+      const isSelfieWithDoc =
+        options.stencil?.type === "rect+circle" ||
+        (options.stencil?.rect != null && options.stencil?.circle != null);
+      const stencil = isSelfieWithDoc
+        ? STENCIL_PRESETS.selfieWithDocument
+        : options.stencil;
+
       return new Promise<string[]>((resolve) => {
         setCameraOptions({
           minPhotos: options.minPhotos || 1,
           maxPhotos: options.maxPhotos || 5,
           cameraType: options.cameraType || "back",
-          stencil: options.stencil,
+          stencil,
           photoTitle: options.photoTitle,
         });
         setResolvePromise(() => resolve);
