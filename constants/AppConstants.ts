@@ -1,6 +1,6 @@
 export const AppConstants = {
   // WebView URLs
-  baseUrl: "https://g21z9.azvmotors.kzс",
+  baseUrl: "https://g21z9.azvmotors.kz",
 
   allowedUrls: [
     "https://g21z9.azvmotors.kz",
@@ -55,6 +55,8 @@ export const AppConstants = {
   // API settings
   apiBaseUrl: "https://api.azvmotors.kz",
   saveTokenEndpoint: "/notifications/save_token",
+  deviceLocationEndpoint: "/device/location",
+  backgroundLocationIntervalMs: 5000,
 
   // Privacy Policy URL
   privacyPolicyUrl: "https://g21z9.azvmotors.kz/privacy-policy",

@@ -25,6 +25,7 @@ module.exports = function withAndroidPermissionStrings(config) {
         CAMERA: "permission_camera_rationale",
         ACCESS_FINE_LOCATION: "permission_location_rationale",
         ACCESS_COARSE_LOCATION: "permission_coarse_location_rationale",
+        ACCESS_BACKGROUND_LOCATION: "permission_background_location_rationale",
         INTERNET: "permission_internet_rationale",
         VIBRATE: "permission_vibrate_rationale",
         SYSTEM_ALERT_WINDOW: "permission_overlay_rationale",

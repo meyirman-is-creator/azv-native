@@ -102,6 +102,25 @@ export default function RootLayout() {
     }
   }, []);
 
+  // Запуск отправки геолокации на бэкенд каждые 5 сек (после разрешения)
+  useEffect(() => {
+    if (Platform.OS !== "ios" && Platform.OS !== "android") return;
+    const t = setTimeout(async () => {
+      try {
+        const { BackgroundLocationService } = await import("@/services/BackgroundLocationService");
+        const started = await BackgroundLocationService.start();
+        if (started) {
+          console.log("📍 [BackgroundLocation] Started sending location every 5s");
+        } else {
+          console.log("📍 [BackgroundLocation] Not started (permission denied or error)");
+        }
+      } catch (e) {
+        console.warn("📍 [BackgroundLocation] Start error:", e);
+      }
+    }, 2000);
+    return () => clearTimeout(t);
+  }, []);
+
   if (!loaded) {
     // Async font loading only occurs in development.
     return null;

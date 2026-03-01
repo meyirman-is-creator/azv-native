@@ -9,7 +9,10 @@
     "ios": "expo run:ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "test-firebase": "node test-firebase.js"
+    "test-firebase": "node test-firebase.js",
+    "build:ios": "eas build --platform ios --profile production --non-interactive",
+    "build:android": "eas build --platform android --profile production --non-interactive",
+    "build:all": "eas build --platform all --profile production --non-interactive"
   },
   "dependencies": {
     "@expo/vector-icons": "^14.1.0",
@@ -37,6 +40,7 @@
     "expo-router": "~5.1.6",
     "expo-screen-orientation": "^9.0.6",
     "expo-splash-screen": "~0.30.10",
+    "expo-task-manager": "~14.0.9",
     "expo-status-bar": "~2.2.3",
     "expo-symbols": "~0.4.5",
     "expo-system-ui": "~5.0.11",
