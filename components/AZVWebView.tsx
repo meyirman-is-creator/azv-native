@@ -1,4 +1,5 @@
 import { useFocusEffect } from "@react-navigation/native";
+import * as Haptics from "expo-haptics";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -11,6 +12,49 @@ import {
 } from "react-native";
 import { WebView } from "react-native-webview";
 import { AppConstants } from "../constants/AppConstants";
+
+// Мост «веб → нативные вибрации».
+//
+// Веб шлёт `window.ReactNativeWebView.postMessage(JSON.stringify({
+//   t: "haptic", kind: "<one-of>"
+// }))`. Поддерживаемые kind:
+//   impactLight | impactMedium | impactHeavy — тактильные тапы (кнопки, свайпы);
+//   notificationSuccess | notificationWarning | notificationError — статусы (успех/ошибка);
+//   selection — «щелчок» выбора (переключатели, слайдеры).
+//
+// Никогда не бросает: haptics — UX-polish, тихое поглощение ошибок норм.
+async function triggerHaptic(kind: string): Promise<void> {
+  try {
+    switch (kind) {
+      case "impactLight":
+        await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        break;
+      case "impactMedium":
+        await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+        break;
+      case "impactHeavy":
+        await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+        break;
+      case "notificationSuccess":
+        await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        break;
+      case "notificationWarning":
+        await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+        break;
+      case "notificationError":
+        await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+        break;
+      case "selection":
+        await Haptics.selectionAsync();
+        break;
+      default:
+        // Неизвестный kind — тихий лёгкий тап, лучше чем no-op на опечатку.
+        await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    }
+  } catch {
+    /* ignore */
+  }
+}
 import { CameraProvider, useCamera } from "../contexts/CameraContext";
 import { usePrivacyPolicy } from "../contexts/PrivacyPolicyContext";
 import { FirebaseMessagingService } from "../services/FirebaseMessagingService";
@@ -257,6 +301,11 @@ const AZVWebViewInner: React.FC<AZVWebViewProps> = ({
         if (data?.t === "pong") {
           pongCounterRef.current++;
           return; // страница жива — дальше ничего не делаем
+        }
+        if (data?.t === "haptic") {
+          // fire-and-forget: не блокируем поток сообщений
+          void triggerHaptic(typeof data.kind === "string" ? data.kind : "impactLight");
+          return;
         }
       } catch {}
       // остальное — как было
