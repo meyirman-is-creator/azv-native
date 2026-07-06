@@ -15,11 +15,21 @@ import { AppConstants } from "../constants/AppConstants";
 
 // Мост «веб → нативные вибрации».
 //
-// Веб шлёт `window.ReactNativeWebView.postMessage(JSON.stringify({
-//   t: "haptic", kind: "<one-of>"
-// }))`. Поддерживаемые kind:
+// Веб может тригерить двумя способами:
+//   1) Явное сообщение через bridge:
+//      window.ReactNativeWebView.postMessage(JSON.stringify({
+//        t: "haptic", kind: "<one-of>"
+//      }))
+//   2) Удобный шорткат-объект, инжектится нативкой ДО загрузки страницы:
+//      window.AZVHaptics.impact("medium")
+//      window.AZVHaptics.notify("success")
+//      window.AZVHaptics.select()
+//      В обычном браузере window.AZVHaptics отсутствует — веб-код
+//      делает `window.AZVHaptics?.impact('medium')` и работает без no-op.
+//
+// Поддерживаемые kind в bridge-сообщении:
 //   impactLight | impactMedium | impactHeavy — тактильные тапы (кнопки, свайпы);
-//   notificationSuccess | notificationWarning | notificationError — статусы (успех/ошибка);
+//   notificationSuccess | notificationWarning | notificationError — статусы;
 //   selection — «щелчок» выбора (переключатели, слайдеры).
 //
 // Никогда не бросает: haptics — UX-polish, тихое поглощение ошибок норм.
@@ -55,6 +65,45 @@ async function triggerHaptic(kind: string): Promise<void> {
     /* ignore */
   }
 }
+
+// Инжектится в веб-контекст ДО первой загрузки страницы (см. проп
+// `injectedJavaScriptBeforeContentLoaded` у WebView). Определяет
+// `window.AZVHaptics` со всеми kind'ами, чтобы фронту не пришлось
+// писать свой postMessage-хелпер. Все методы возвращают void и
+// молча падают, если bridge недоступен.
+const AZV_HAPTICS_INJECTED = `
+(function () {
+  try {
+    if (typeof window === 'undefined' || window.AZVHaptics) return;
+    function send(kind) {
+      try {
+        if (window.ReactNativeWebView && window.ReactNativeWebView.postMessage) {
+          window.ReactNativeWebView.postMessage(JSON.stringify({ t: 'haptic', kind: kind }));
+        }
+      } catch (e) {}
+    }
+    window.AZVHaptics = {
+      impact: function (strength) {
+        var s = String(strength || 'light').toLowerCase();
+        var kind = 'impactLight';
+        if (s === 'medium') kind = 'impactMedium';
+        else if (s === 'heavy') kind = 'impactHeavy';
+        send(kind);
+      },
+      notify: function (type) {
+        var t = String(type || 'success').toLowerCase();
+        var kind = 'notificationSuccess';
+        if (t === 'warning') kind = 'notificationWarning';
+        else if (t === 'error') kind = 'notificationError';
+        send(kind);
+      },
+      select: function () { send('selection'); },
+      raw: send,
+    };
+  } catch (e) {}
+})();
+true;
+`;
 import { CameraProvider, useCamera } from "../contexts/CameraContext";
 import { usePrivacyPolicy } from "../contexts/PrivacyPolicyContext";
 import { FirebaseMessagingService } from "../services/FirebaseMessagingService";
@@ -397,6 +446,7 @@ const AZVWebViewInner: React.FC<AZVWebViewProps> = ({
           onNavigationStateChange={handleNavigationStateChange}
           onShouldStartLoadWithRequest={handleShouldStartLoadWithRequest}
           onGeolocationPermissionsShowPrompt={handleGeolocationPermission}
+          injectedJavaScriptBeforeContentLoaded={AZV_HAPTICS_INJECTED}
           javaScriptEnabled={true}
           onContentProcessDidTerminate={onContentProcessDidTerminate}
           onRenderProcessGone={onRenderProcessGone}
