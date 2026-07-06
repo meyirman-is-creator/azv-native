@@ -2,7 +2,7 @@
   "expo": {
     "name": "AZV Motors",
     "slug": "azv-react",
-    "version": "3.0.31",
+    "version": "3.0.32",
     "orientation": "default",
     "icon": "./assets/images/logo.png",
     "scheme": "azvreact",
@@ -127,7 +127,7 @@
         }
       },
       "package": "kz.azv.motors",
-      "versionCode": 42,
+      "versionCode": 43,
       "googleServicesFile": "./google-services.json",
       "minSdkVersion": 24,
       "targetSdkVersion": 35
