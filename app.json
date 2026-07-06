@@ -184,7 +184,8 @@
           "androidCollapsedTitle": "AZV Motors"
         }
       ],
-      "./plugins/withAndroidPermissionStrings.js"
+      "./plugins/withAndroidPermissionStrings.js",
+      "./plugins/withFmtConstevalDisabled.js"
     ],
     "experiments": {
       "typedRoutes": true
