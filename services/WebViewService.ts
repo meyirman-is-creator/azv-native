@@ -1,6 +1,8 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { WebView } from "react-native-webview";
 import { Linking } from "react-native";
+import * as FileSystem from "expo-file-system";
+import * as Sharing from "expo-sharing";
 import { AppConstants } from "../constants/AppConstants";
 import { JavaScriptConstants } from "../constants/JavaScriptConstants";
 import { ApiService } from "./ApiService";
@@ -22,8 +24,21 @@ export const setCameraContext = (context: any) => {
 };
 
 export interface WebViewMessage {
-  action: string;
-  data: any;
+  action?: string;
+  type?: string;
+  data?: any;
+  payload?: any;
+  imageBase64?: string;
+  mimeType?: string;
+  rentalId?: string | number;
+  channel?: string;
+}
+
+export interface ShareStoryImagePayload {
+  imageBase64: string;
+  mimeType?: string;
+  rentalId: string | number;
+  channel?: string;
 }
 
 export interface WebViewServiceCallbacks {
@@ -98,6 +113,16 @@ export class WebViewService {
         return false;
       }
 
+      // /pay/forte should ALWAYS be opened in the system browser
+      // (Chrome/Safari). Forte iframe + 3DS redirects из банков уходят
+      // на неизвестные домены, WebView с whitelist-фильтром их
+      // отфутболивает — flow нужен вне WebView.
+      if (url.includes("/pay/forte")) {
+        console.log("💳 /pay/forte → forcing to system browser");
+        this.urlService.openInExternalBrowser(url).catch(console.error);
+        return false;
+      }
+
       // Allow navigation for allowed URLs
       if (AppConstants.isAllowedUrl(url)) {
         return true;
@@ -135,7 +160,23 @@ export class WebViewService {
   public async handleWebViewMessage(message: string): Promise<void> {
     try {
       const parsedMessage: WebViewMessage = JSON.parse(message);
-      console.log("📱 WebView message:", parsedMessage.action);
+      console.log(
+        "📱 WebView message:",
+        parsedMessage.action || parsedMessage.type
+      );
+
+      // Тип-based роутинг (новый формат) — используется для share_story_image.
+      // Веб (azv-client) шлёт: { type: "share_story_image", imageBase64, mimeType, rentalId, channel }.
+      if (parsedMessage.type === "share_story_image") {
+        const payload: ShareStoryImagePayload = parsedMessage.payload || {
+          imageBase64: parsedMessage.imageBase64 as string,
+          mimeType: parsedMessage.mimeType,
+          rentalId: parsedMessage.rentalId as string | number,
+          channel: parsedMessage.channel,
+        };
+        await this.shareStoryImage(payload);
+        return;
+      }
 
       switch (parsedMessage.action) {
         case "capturePhoto":
@@ -164,6 +205,9 @@ export class WebViewService {
           break;
         case "openPrivacyPolicy":
           await this.handleOpenPrivacyPolicy(parsedMessage.data);
+          break;
+        case "openExternalUrl":
+          await this.handleOpenExternalUrl(parsedMessage.data);
           break;
         case "paymentSuccess":
           await this.handlePaymentSuccess(parsedMessage.data);
@@ -784,6 +828,116 @@ export class WebViewService {
 
     // Notify WebView is ready
     this.notifyWebViewReady();
+  }
+
+  /**
+   * Share story image (готовый JPEG в base64 из веба) через системный share sheet.
+   * Веб сам собирает картинку (фон + PNG-стикер) и присылает base64. Мы кладём
+   * в кэш и открываем sheet через expo-sharing. FB App ID / react-native-share
+   * не задействованы — это путь v2.
+   *
+   * Результат ("shared" / "dismissed" / "error") отправляем обратно в веб
+   * через CustomEvent — веб дальше логирует канал в аналитику.
+   */
+  private async shareStoryImage(
+    payload: ShareStoryImagePayload
+  ): Promise<void> {
+    let fileUri: string | null = null;
+    let status: "shared" | "dismissed" | "error" = "error";
+
+    try {
+      if (!payload?.imageBase64 || !payload?.rentalId) {
+        console.error(
+          "[shareStoryImage] invalid payload — imageBase64 или rentalId отсутствуют"
+        );
+        this.dispatchShareStoryResult("error");
+        return;
+      }
+
+      const mimeType = payload.mimeType || "image/jpeg";
+      const extension = mimeType === "image/png" ? "png" : "jpg";
+      const uti = mimeType === "image/png" ? "public.png" : "public.jpeg";
+
+      // Иногда веб шлёт с data URL префиксом — обрезаем.
+      const base64 = payload.imageBase64.replace(/^data:[^;]+;base64,/, "");
+
+      fileUri = `${FileSystem.cacheDirectory}azv-story-${payload.rentalId}.${extension}`;
+      await FileSystem.writeAsStringAsync(fileUri, base64, {
+        encoding: FileSystem.EncodingType.Base64,
+      });
+      console.log("📸 [shareStoryImage] Файл записан:", fileUri);
+
+      const isAvailable = await Sharing.isAvailableAsync();
+      if (!isAvailable) {
+        console.warn("[shareStoryImage] Sharing недоступен на этой платформе");
+        this.dispatchShareStoryResult("error");
+        return;
+      }
+
+      await Sharing.shareAsync(fileUri, {
+        mimeType,
+        dialogTitle: "Поделиться поездкой",
+        UTI: uti,
+      });
+
+      // expo-sharing не различает "поделился" и "закрыл шит" — считаем shared.
+      status = "shared";
+      console.log("✅ [shareStoryImage] Share sheet закрыт (shared)");
+    } catch (error: any) {
+      const msg = (error?.message || "").toString().toLowerCase();
+      if (msg.includes("cancel") || msg.includes("dismiss")) {
+        status = "dismissed";
+        console.log("↩️ [shareStoryImage] Пользователь отменил шеринг");
+      } else {
+        status = "error";
+        console.error("❌ [shareStoryImage] Ошибка шеринга:", error);
+      }
+    } finally {
+      if (fileUri) {
+        FileSystem.deleteAsync(fileUri, { idempotent: true }).catch(() => {
+          // best-effort очистка — молча игнорируем
+        });
+      }
+      this.dispatchShareStoryResult(status);
+    }
+  }
+
+  /**
+   * Отправить результат шеринга обратно в веб через CustomEvent.
+   * Веб слушает `window.addEventListener("shareStoryResult", ...)`
+   * и логирует канал в аналитику.
+   */
+  private dispatchShareStoryResult(
+    status: "shared" | "dismissed" | "error"
+  ): void {
+    const code = `window.dispatchEvent(new CustomEvent("shareStoryResult",{detail:{status:"${status}"}}));true;`;
+    this.executeJavaScript(code);
+  }
+
+  /**
+   * Handle explicit "openExternalUrl" postMessage from WebView.
+   * Фронт (azv-client) шлёт это сообщение для платежных ссылок
+   * (`/pay/forte?...`), чтобы гарантированно вывести юзера в системный
+   * Chrome / Safari — на iOS WebView без native-bridge не отпускает.
+   */
+  private async handleOpenExternalUrl(data: any): Promise<void> {
+    try {
+      const url: string | undefined =
+        typeof data === "string" ? data : data?.url;
+      if (!url) {
+        console.error("[openExternalUrl] no url in payload");
+        return;
+      }
+      const canOpen = await Linking.canOpenURL(url);
+      if (canOpen) {
+        await Linking.openURL(url);
+        console.log("✅ External URL opened in system browser:", url);
+      } else {
+        console.error("❌ Cannot open URL:", url);
+      }
+    } catch (error) {
+      console.error("[openExternalUrl] failed:", error);
+    }
   }
 
   /**

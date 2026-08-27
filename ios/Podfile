@@ -50,6 +50,39 @@ target 'AZVMotors' do
       :ccache_enabled => podfile_properties['apple.ccacheEnabled'] == 'true',
     )
 
+    # FMT_USE_CONSTEVAL patch
+    # 1) Project-level define — покрывает всё, что использует xcconfig.
+    installer.pods_project.build_configurations.each do |config|
+      defs = config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] || ['$(inherited)']
+      defs = [defs] unless defs.is_a?(Array)
+      defs << '$(inherited)' unless defs.include?('$(inherited)')
+      unless defs.include?('FMT_USE_CONSTEVAL=0')
+        defs << 'FMT_USE_CONSTEVAL=0'
+      end
+      config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] = defs
+    end
+    # 2) Target-level define — на случай если проектная настройка перезаписана.
+    installer.pods_project.targets.each do |target|
+      target.build_configurations.each do |config|
+        defs = config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] || ['$(inherited)']
+        defs = [defs] unless defs.is_a?(Array)
+        defs << '$(inherited)' unless defs.include?('$(inherited)')
+        unless defs.include?('FMT_USE_CONSTEVAL=0')
+          defs << 'FMT_USE_CONSTEVAL=0'
+        end
+        config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] = defs
+      end
+    end
+    # 3) Прямой патч заголовков fmt — бронебойная страховка на случай,
+    # если ни project, ни target xcconfig не долетают до fmt-таргета.
+    fmt_headers = Dir.glob(File.join(installer.sandbox.root.to_s, 'fmt', 'include', 'fmt', '*.h'))
+    fmt_headers.each do |header|
+      contents = File.read(header)
+      guard = '/* FMT_USE_CONSTEVAL patch */'
+      next if contents.include?(guard)
+      File.write(header, "#{guard}\n#undef FMT_USE_CONSTEVAL\n#define FMT_USE_CONSTEVAL 0\n" + contents)
+    end
+
     # This is necessary for Xcode 14, because it signs resource bundles by default
     # when building for devices.
     installer.target_installation_results.pod_target_installation_results

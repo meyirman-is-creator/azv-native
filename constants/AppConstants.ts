@@ -1,8 +1,9 @@
 export const AppConstants = {
   // WebView URLs
-  baseUrl: "https://g21z9.azvmotors.kz",
+  baseUrl: "https://app.azvmotors.kz/",
 
   allowedUrls: [
+    "https://app.azvmotors.kz",
     "https://g21z9.azvmotors.kz",
     "http://195.93.152.69:7139",
     "195.93.152.69:7139",
